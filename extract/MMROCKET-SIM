@@ -435,7 +435,33 @@
 # Daylight header switch and its tour step, the replace-autosave question
 # timing, questions queued behind other dialogs, "was not opened" notices,
 # component-data export deploy events. All are their own UI.
+#
+# 2026-11-28: reviewed 355b55e4 through f984489f (v0.221, 2026-11-28). Read
+# from the checkout's files and their changelog.ts, not a git diff. Engine-java:
+# their J7-K1 patch (RocketComponent, BarrowmanCalculator, ComponentFactory)
+# and the LEDGER.
+#
+# TAKEN, CATALOG: the Quest 10100 and 10104 couplers take Quest-legacy.orc's
+# own Kraft phenolic density, 943.487 kg/m³ (about 2.9 g and 3.2 g), not the
+# 958.7 the 2026-11-21 entry gave them. The file does state the material; the
+# couplers spell it "Kraft Phenolic", which desktop's case-sensitive lookup
+# misses. Estes-legacy.orc gives the same 943.487; 958.7 is Giant Leap's, LOC's
+# and Public Missiles'.
+#
+# NOT AFFECTED: their catalog cluster mass kept after a Cluster layout change.
+# A catalog inner tube here carries a density, not a total mass, so the kernel
+# scales it with the tube count. Their five RockSim "parabolic" nose cones and
+# the Madcow 20147/20148 rows: our catalog is openrocket-database's, which has
+# none of them.
+#
+# NOT APPLICABLE: J7-K1, the override reference area after separation, which
+# serves their generated protuberance and camera-shroud carriers; a typed or
+# .ork override keeps desktop's live-area semantics, as here. The blank nozzle
+# exit flown as the motor's published nozzle: we round-trip desktop's stage
+# `nozzleexitdiameter` as stored and never fill it. A .CDX1 nozzle of 0 (we
+# have no .CDX1 import). Their minimum browser page, "file motor" marks, motor
+# link fit cautions and the catalog additions from RockSim's parts.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = 355b55e48ae6838ae566fb83f7177d7c0f2d5d86
-version = 0.220
-dated   = 2026-11-26
+ref     = f984489f0a4f096142903901208b2a096d705172
+version = 0.221
+dated   = 2026-11-28
