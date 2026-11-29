@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { assertPinnedWrapper } from './gradle-pins.mjs';
 
 export function javaExe(env = process.env) {
   const home = env.JAVA_HOME;
@@ -13,6 +14,8 @@ export function javaExe(env = process.env) {
 
 // DEFAULT_JVM_OPTS is deliberately not forwarded: it only caps the launcher JVM's heap.
 export function gradleArgv(engineRoot, args, env = process.env) {
+  // Every launch: the jar about to run and the distribution it fetches must be the pinned ones.
+  assertPinnedWrapper(engineRoot);
   const opts = [env.JAVA_OPTS, env.GRADLE_OPTS]
     .filter(Boolean)
     .join(' ')
