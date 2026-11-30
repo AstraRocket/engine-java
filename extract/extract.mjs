@@ -14,9 +14,10 @@ import {
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
+import { LEDGER_RULE, ledgerExplains } from './ledgerQuote.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const engineRoot = join(here, '..');
@@ -271,8 +272,8 @@ if (hasBaseline) {
 }
 
 const FINGERPRINTS = [
-  { key: 'manifest', what: 'the manifest file list', now: manifestSha },
-  { key: 'upstream', what: 'the upstream files the manifest names', now: upstreamContentSha },
+  { key: 'manifest', name: '@manifest', what: 'the manifest file list', now: manifestSha },
+  { key: 'upstream', name: '@upstream', what: 'the upstream files the manifest names', now: upstreamContentSha },
 ];
 const fingerprintDrift = hasBaseline
   ? FINGERPRINTS.filter((f) => recorded[f.key] !== f.now).map((f) => ({
@@ -281,15 +282,16 @@ const fingerprintDrift = hasBaseline
     }))
   : [];
 
-// A bless records; the LEDGER explains. Every fingerprint the baseline accepts has to appear in an entry,
-// so a bless alone (or a hand edit of DIVERGENCE.txt) cannot accept a change nobody wrote down.
+// A bless records; the LEDGER explains. Every fingerprint the baseline accepts has to sit in a dated entry
+// that names its file (`ledgerExplains`), so a bless alone (or a hand edit of DIVERGENCE.txt) cannot accept a
+// change nobody wrote down where a reviewer reads it.
 const ledgerPath = join(patchesRoot, 'LEDGER.md');
 const ledger = existsSync(ledgerPath) ? readFileSync(ledgerPath, 'utf8') : '';
 const short = (s) => s.slice(0, 12);
 const unexplained = [
-  ...divergence.map((d) => ({ what: `\`${d.rel}\``, sha: d.patchSha })),
-  ...FINGERPRINTS.map((f) => ({ what: f.what, sha: f.now })),
-].filter((f) => !ledger.includes(short(f.sha)));
+  ...divergence.map((d) => ({ what: `\`${d.rel}\``, name: basename(d.rel), sha: d.patchSha })),
+  ...FINGERPRINTS.map((f) => ({ what: `\`${f.name}\` (${f.what})`, name: f.name, sha: f.now })),
+].filter((f) => !ledgerExplains(ledger, short(f.sha), f.name));
 
 const leftovers = divergence.filter((d) => d.delta === 0);
 if (bless && leftovers.length) {
@@ -450,7 +452,7 @@ if (fingerprintDrift.length) {
 if (unexplained.length) {
   console.error(`extract: ${unexplained.length} fingerprint(s) have no entry in patches/LEDGER.md:`);
   unexplained.forEach(({ what, sha: fp }) => console.error(`  ! ${what} \`${short(fp)}\``));
-  console.error('extract:   say in the LEDGER why each changed, quoting its fingerprint.');
+  console.error(`extract:   say in the LEDGER why each changed. An entry counts when it has ${LEDGER_RULE}`);
 }
 
 if (unpatched.length) {

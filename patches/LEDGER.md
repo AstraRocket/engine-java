@@ -1685,3 +1685,34 @@ see `extract/MMROCKET-SIM`), ported onto our upstream file.
   its translations and the `.ork` `drogueLowspeedwarning` round trip.
 - **Fingerprint:** `BasicEventSimulationEngine.java` `a95d7a9feffe`: 13 -> 6 lines,
   only `PATCH(teavm-format-g)` left. `@manifest` and `@upstream` unchanged.
+
+## Two gates tightened: LEDGER entries and the golden - 2026-11-29
+
+- **LEDGER entries:** `extract --check` took a fingerprint as explained when its 12
+  characters appeared anywhere in this file. A changed patch, a `--bless`, and the new
+  prefix pasted into an HTML comment (hidden on the rendered page) passed with nothing a
+  reviewer would read. `extract/ledgerQuote.mjs` now requires the fingerprint and the
+  file's name (or `@manifest` / `@upstream`) in one paragraph or list item, under a dated
+  `## ... - YYYY-MM-DD` heading, outside any comment. Every fingerprint the baseline holds
+  today meets that. Guard: `web/tests/scripts/ledgerQuote.test.ts`.
+- **Golden:** flight lines were compared against the golden with the cross-platform band
+  (3e-3 relative) even on the JVM that recorded it, so a blessed 0.2% change to gravity
+  passed. `test/parity/lineMatch.mjs` now requires every value to match exactly on the
+  recording platform (the golden's `# recorded on:` line) and keeps the band, as G8 set
+  it, for another platform. Guard: `web/tests/scripts/parityGolden.test.ts`.
+- **Then tightened four times more, after change audits showed both still had holes.**
+  Each round of reading Markdown more closely left another place to hide text, finding
+  code spans included, so the LEDGER check now reads the raw text of the whole section
+  and fails closed: a dated section holding `<`, `$`, a bracket, a fence with a language
+  after it, a table or a `===` / `---` line under text explains nothing. The only text
+  set aside first is a single-backtick code span that opens and closes on one line, on a
+  line with no doubled or escaped backtick, in a paragraph with no unpaired backtick. The fingerprint has
+  to be a whole code span in one paragraph, list item or table row with the file name,
+  under a real date, with no placeholder for the reason. Every section that explains a
+  fingerprint today meets that. A tag, a generic or a comparison is written as code
+  (`List<Foo>`, `a < b`), a URL bare. The golden's sha256 covers its `# recorded on:` line (`test/parity/golden.mjs`,
+  format v2), that line names the JVM that ran `parityJvm` (the task prints it), and a v1
+  golden or a run with no such line is refused.
+- **Golden re-recorded as v2** with `npm run parity:golden`: the same 407 values,
+  recorded on `win32-x64 Eclipse_Temurin_21.0.12.1+1-LTS`.
+- No patch, golden value or fingerprint changed.
