@@ -145,4 +145,10 @@ tasks.register('parityJvm', JavaExec) {
     dependsOn 'classes'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'parity.ParityMain'
+    // The JVM that writes the reference, which decides whether the golden compares exactly
+    // (test/parity/golden.mjs). Build-script output prints under --quiet; parity.mjs strips the line.
+    doFirst {
+        def jvm = javaLauncher.get().metadata
+        println "#jvm|${jvm.vendor}|${jvm.javaRuntimeVersion}"
+    }
 }

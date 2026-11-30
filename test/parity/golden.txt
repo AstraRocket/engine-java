@@ -1,8 +1,9 @@
-# golden v1 sha256=a466e71913db84a9962a801e6b193ddb5f4ddcedbcdf3a8ac9bfab6fa614b0c6 lines=407 generated=2026-11-27T01:45:36.899Z commit=9c9b8a5b5556441120f77a2cc604a9abe5b79813
-# recorded on: win32-x64 openjdk_version_"21.0.12.1"_2026-08-18_LTS
+# golden v2 sha256=fdc378d3fa6cb4c5ea844790bd28a8f2a0911d2ebf107dbcf0b3ea808d085086 lines=407 generated=2026-11-30T02:21:00.001Z commit=e80741c9f86f35180cbc75ce66671069d0fe21b5
+# recorded on: win32-x64 Eclipse_Temurin_21.0.12.1+1-LTS
 # The JVM reference output, recorded deliberately with `npm run parity:golden`.
-# parity.mjs re-verifies the sha256 above on every run, so a hand-edited value
-# here fails the gate instead of quietly becoming the new truth.
+# parity.mjs re-verifies the sha256 above (which covers the line above too) on every
+# run, so a hand edit here fails the gate instead of quietly becoming the new truth.
+
 isa.std|-100.0|288.15|101325.0|1.2249994633486807|340.3889|1.4792221663890016E-5
 isa.std|0.0|288.15|101325.0|1.2249994633486807|340.3889|1.4792221663890016E-5
 isa.std|1.0|288.143500511226|101313.2725761373|1.2248853095011623|340.384961309803|1.4793335220023293E-5

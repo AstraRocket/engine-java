@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TARGET_COMPLETE, writeStdoutSync } from './stdout-sync.mjs';
+import { goldenLineMatch, linesMatch } from './lineMatch.mjs';
+import { jvmReference, readGoldenText, writeGoldenText } from './golden.mjs';
 import { gradleArgv, javaExe } from '../../gradle-exec.mjs';
 
 const say = (line) => writeStdoutSync(line + '\n');
@@ -92,7 +93,8 @@ function runTarget(target) {
 }
 
 const norm = (s) => s.split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
-const jvm = norm(jvmRaw);
+// The platform is the JVM that wrote the reference (Gradle's toolchain), not the `java` that launched Gradle.
+const { lines: jvm, platform: jvmPlatform } = jvmReference(jvmRaw, `${process.platform}-${process.arch}`);
 
 if (!jvm.length) {
   console.error('PARITY FAILURE: the JVM reference produced no output at all.');
@@ -100,41 +102,6 @@ if (!jvm.length) {
   process.exit(1);
 }
 
-const REL_TOL_DEFAULT = 1e-13;
-// A ~1e-15 Math difference can flip an adaptive RK4 step choice, so 1e-9 fails; apogee drift reaches 1.9e-3.
-const REL_TOL_FLIGHT = 5e-3;
-const ABS_TOL_FLIGHT = 1e-4;
-const REL_TOL_TURBULENT = 1e-2;  // gusty wind
-const ABS_SLACK_SERIESLENS = 5;  // gusty flights differ in sample count (about 1% of 539)
-
-const GOLDEN_TOL_SCALE = 0.6; // 5e-3 -> 3e-3, 1e-2 -> 6e-3
-
-function linesMatch(a, b, forGolden = false) {
-  if (a === b) return 'exact';
-  if (a === undefined || b === undefined) return false;
-  const fa = a.split('|');
-  const fb = b.split('|');
-  if (fa.length !== fb.length || fa[0] !== fb[0]) return false;
-  const isFlight = fa[0].startsWith('flight.');
-  if (forGolden && !isFlight) return false;
-  const isTurbulent = fa[0].startsWith('flight.conditions');
-  const isSeriesLens = fa[0] === 'flight.conditions.serieslens';
-  const scale = forGolden ? GOLDEN_TOL_SCALE : 1;
-  const relTol = (isTurbulent ? REL_TOL_TURBULENT : isFlight ? REL_TOL_FLIGHT : REL_TOL_DEFAULT) * scale;
-  const absTol = isSeriesLens ? ABS_SLACK_SERIESLENS : isFlight ? ABS_TOL_FLIGHT * scale : 0;
-  let ulp = false;
-  for (let i = 1; i < fa.length; i++) {
-    if (fa[i] === fb[i]) continue;
-    const na = Number(fa[i]);
-    const nb = Number(fb[i]);
-    if (!Number.isFinite(na) || !Number.isFinite(nb)) return false;
-    const absDiff = Math.abs(na - nb);
-    const denom = Math.max(Math.abs(na), Math.abs(nb));
-    if (absDiff > absTol && absDiff / denom > relTol) return false;
-    ulp = true;
-  }
-  return ulp ? 'ulp' : false;
-}
 
 const label = targets.length > 1 ? (t) => ` [${t}]` : () => '';
 for (const target of targets) {
@@ -175,24 +142,13 @@ if (exceptions.length) {
 }
 
 const goldenPath = join(here, 'golden.txt');
-const GOLDEN_MAGIC = '# golden v1';
 
-const goldenDigest = (lines) => createHash('sha256').update(lines.join('\n') + '\n').digest('hex');
-
-const readGolden = () => {
-  const all = readFileSync(goldenPath, 'utf8').split(/\r?\n/).map((l) => l.trimEnd());
-  return {
-    header: all.find((l) => l.startsWith(GOLDEN_MAGIC)) ?? null,
-    data: all.filter((l) => l && !l.startsWith('#')),
-  };
-};
-
-const compareGolden = (golden, what) => {
+const compareGolden = (golden, what, samePlatform) => {
   let moved = 0;
   let banded = 0;
   const gn = Math.max(golden.length, jvm.length);
   for (let i = 0; i < gn; i++) {
-    const m = linesMatch(golden[i], jvm[i], true);
+    const m = goldenLineMatch(golden[i], jvm[i], samePlatform);
     if (m === 'ulp') banded++;
     if (!m) {
       if (moved < 10) {
@@ -206,17 +162,16 @@ const compareGolden = (golden, what) => {
   return { moved, gn, banded };
 };
 
-const platform = () => {
-  // `java -version` writes to stderr.
-  const r = spawnSync(javaExe(gradleEnv), ['-version'], { encoding: 'utf8' });
-  const java = `${r.stderr ?? ''}${r.stdout ?? ''}`.split(/\r?\n/)[0] || 'unknown';
-  return `${process.platform}-${process.arch} ${java.trim().replace(/\s+/g, '_')}`;
-};
+// Unknown, the run could neither record the golden nor know whether it compares exactly.
+if (!jvmPlatform) {
+  console.error('PARITY FAILURE: parityJvm printed no `#jvm|vendor|version` line, so the JVM that wrote the reference is unknown.');
+  process.exit(1);
+}
 
 if (writeGolden) {
   if (existsSync(goldenPath)) {
-    const { data } = readGolden();
-    const { moved, gn } = compareGolden(data, 'GOLDEN MOVED');
+    const old = readGoldenText(readFileSync(goldenPath, 'utf8'));
+    const { moved, gn } = compareGolden(old.data, 'GOLDEN MOVED', old.recordedOn === jvmPlatform);
     say(moved
       ? `parity: --golden is overwriting ${moved} moved value(s) of ${gn}. Be ready to say why they moved.`
       : 'parity: --golden rewrote an unchanged golden (no values moved).');
@@ -225,16 +180,8 @@ if (writeGolden) {
   try {
     commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: engineRoot, encoding: 'utf8' }).trim();
   } catch { /* no git */ }
-  const header = [
-    `${GOLDEN_MAGIC} sha256=${goldenDigest(jvm)} lines=${jvm.length} generated=${new Date().toISOString()} commit=${commit}`,
-    `# recorded on: ${platform()}`,
-    '# The JVM reference output, recorded deliberately with `npm run parity:golden`.',
-    '# parity.mjs re-verifies the sha256 above on every run, so a hand-edited value',
-    '# here fails the gate instead of quietly becoming the new truth.',
-    '',
-  ].join('\n');
-  writeFileSync(goldenPath, `${header}${jvm.join('\n')}\n`);
-  say(`parity: wrote ${jvm.length} golden line(s) -> test/parity/golden.txt`);
+  writeFileSync(goldenPath, writeGoldenText(jvm, jvmPlatform, `generated=${new Date().toISOString()} commit=${commit}`));
+  say(`parity: wrote ${jvm.length} golden line(s), recorded on ${jvmPlatform} -> test/parity/golden.txt`);
 } else if (!existsSync(goldenPath)) {
   console.error('PARITY FAILURE: test/parity/golden.txt is missing.');
   console.error('  The physics gate cannot run. If this is a first-time setup, create it');
@@ -242,23 +189,12 @@ if (writeGolden) {
   console.error('  is indistinguishable from switching the gate off.');
   process.exit(1);
 } else {
-  const { header, data } = readGolden();
-  if (!header) {
-    console.error('PARITY FAILURE: golden.txt has no provenance header.');
-    console.error('  Re-record it with `npm run parity:golden`.');
-    process.exit(1);
-  }
-  const claimed = /sha256=([0-9a-f]{64})/.exec(header);
-  if (!claimed) {
-    console.error(`PARITY FAILURE: golden.txt header carries no sha256:\n  ${header}`);
-    process.exit(1);
-  }
-  const actual = goldenDigest(data);
-  if (actual !== claimed[1]) {
-    console.error('PARITY FAILURE: golden.txt does not match its own sha256.');
-    console.error(`  header: ${claimed[1]}`);
-    console.error(`  actual: ${actual}`);
-    console.error('  The file was edited by hand. Re-record it with `npm run parity:golden`');
+  const golden = readGoldenText(readFileSync(goldenPath, 'utf8'));
+  const { data } = golden;
+  if (golden.error) {
+    console.error(`PARITY FAILURE: golden.txt ${golden.error}.`);
+    if (golden.claimed) console.error(`  header: ${golden.claimed}\n  actual: ${golden.actual}`);
+    console.error('  It was edited by hand, or never recorded. Re-record it with `npm run parity:golden`');
     console.error('  so the change is a deliberate, reviewable regeneration.');
     process.exit(1);
   }
@@ -268,18 +204,23 @@ if (writeGolden) {
     console.error('  --expect-lines in engine-java/audit.mjs and say why in review.');
     process.exit(1);
   }
-  const { moved, gn, banded } = compareGolden(data, 'GOLDEN');
+  const rec = golden.recordedOn;
+  const thisRun = jvmPlatform;
+  const samePlatform = rec === jvmPlatform;
+  const { moved, gn, banded } = compareGolden(data, 'GOLDEN', samePlatform);
   if (moved) {
     console.error(`GOLDEN FAILURE: ${moved} value(s) of ${gn} moved.`);
+    if (samePlatform) console.error(`  On the recording platform (${thisRun}) every value has to match exactly.`);
     console.error('The physics changed. If that was deliberate, re-run with --golden; the');
     console.error('moved values are listed above, so the reason for each can be checked.');
     process.exit(1);
   }
   say(`golden ok: ${data.length} reference value(s) unchanged (${data.length - banded} bit-identical, ${banded} flight line(s) within tolerance)`);
-  if (banded) {
-    const rec = readFileSync(goldenPath, 'utf8').match(/^# recorded on: (.*)$/m);
-    say(`  the golden was recorded on ${rec ? rec[1] : 'an unrecorded platform'}; this run is ${platform()}`);
-  }
+  say(
+    samePlatform
+      ? `  exact: this run is on the recording platform (${thisRun})`
+      : `  the golden was recorded on ${rec}; this run is ${thisRun}, so flight lines get the band`,
+  );
 }
 
 // Never load a TeaVM target here: after WASM-GC loads on Linux only a signal exits.
