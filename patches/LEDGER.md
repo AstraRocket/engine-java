@@ -1741,7 +1741,8 @@ added `EXCLUDED_MOTOR_SOURCES_KEY` with `getExcludedMotorSources` and
 `setExcludedMotorSources`, the desktop motor source filter's setting. Nothing in the
 kernel or the app calls them, so the shim needs no change.
 
-No example file changed upstream, so `sync:examples` was not rerun. The `.ork` loader
+No example file changed upstream. `sync:examples` re-synced them at this pin: the 16 files
+are byte-identical inside, and the index names the new ref. The `.ork` loader
 and saver are unchanged, so the app's own file code needs nothing. The desktop 3D
 decal fixes (decal box without the tab, right side at minus u, plus z as the outside
 face) match what `rocket3d/rocketPieces.ts` already draws. `core/build.gradle`, which
