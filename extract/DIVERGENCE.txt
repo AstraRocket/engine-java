@@ -10,19 +10,26 @@
 # what make that true: a count is kept by an edit that swaps one value for
 # another, and by an upstream move that happens not to shift it.
 #
-# Regenerate deliberately with `npm run extract:bless -- --src <openrocket>`
+# Regenerate deliberately with `npm run extract:bless`
 # and say in review WHY a number moved. A delta of 0 means the patch is
 # byte-identical to upstream: that is a leftover, and patches/LEDGER.md says
 # to delete it rather than bless it.
 #
 # `@manifest` hashes the manifest's file list and `@upstream` the content of
 # the upstream files it names, so a dropped manifest line or a substitute
-# upstream fails the check whatever source it came from. Each patch hash and
-# both of these must also appear (first 12 characters) in patches/LEDGER.md.
+# upstream fails the check whatever source it came from. `@patches` hashes
+# the list of patched files and `@shims` the list of shimmed upstream
+# classes, so one leaving, by any route, moves a fingerprint. Each patch hash
+# and these four must also appear (first 12 characters) in patches/LEDGER.md.
+#
+# A `removed` line is a patch that was deleted, with the fingerprint of its
+# removal, which the LEDGER has to quote too.
 #
 
 @manifest 57a6ac369d07e4728e0b5bccd3cd5ad789283e0168534954484e9e1742187630
-@upstream 5be4a457704e9daab862226e26659f96a96d863bbac2e8dbd96dc71f5d78e2b1
+@upstream a2bfc3eb534b8d4c1de17b7302fdf008339d3859a79c412c9271b1bbade5f96f
+@patches 5a0890a04464b012b82d8c854130f90612cff7180141030331882c8ff21d720c
+@shims d5cdc23a37924ffa82d5d6fa7b8e04df19e62751e25db749f89af2d3ebc793b3
 info/openrocket/core/aerodynamics/barrowman/FinSetCalc.java 644 61fddf1ea45bee823f39b83b5174f0ce911188852a634436c6fb20f2e7bb2716 10a7a1f049401c5e8de62003f3fe6e1b912a03d3fbb38bad9387d50ffe2214ce
 info/openrocket/core/aerodynamics/barrowman/SymmetricComponentCalc.java 404 85ba7c8d9f3d52377fdca6af7a7e6ea58ae128b05d5f6de0975bb2176d9a174a 8798cc06c7c21eca4b9887339109c7f29408ef9ce2f11ca39df7c0e4f09d6644
 info/openrocket/core/simulation/SimulationOptions.java 161 2f43ccc03d7e43f5eb25a4b86229f05ff0837e263ef3d31f086cdcc84b7b2eb7 ea5e1dff7f4a177b1b1406037e850b9e1edd55938c102a28ce2589d53818c5ea

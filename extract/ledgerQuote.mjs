@@ -10,7 +10,7 @@
  * escaped backtick, which the page shows as code. Anything less certain is read as it stands.
  *
  * `name` is the patch's file name (`FinSet.java`, matched whole, so `FreeformFinSet.java` does not count), or
- * `@manifest` / `@upstream` for the tree fingerprints.
+ * `@manifest`, `@upstream`, `@patches` or `@shims` for the tree fingerprints.
  */
 export function ledgerExplains(ledger, fingerprint, name, today = new Date()) {
   const named = new RegExp(`(?<![A-Za-z0-9_])${escape(name)}(?![A-Za-z0-9_])`);

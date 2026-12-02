@@ -1,19 +1,21 @@
-# Upstream classes that a src/shims file SHADOWS, and what that upstream
-# file looked like when the shim was last reviewed (sha256, CRLF-normalized).
+# Upstream classes that a src/shims file SHADOWS, then what that upstream
+# file and our shim looked like when the pair was last reviewed (sha256 of
+# each, CRLF-normalized).
 #
 # A shim is the only provider of its fully-qualified name, so a gap between
 # it and the real class is invisible to the compiler and wrong at runtime.
-# It cannot be diffed (162 lines standing in for 2089), so this records
-# instead that upstream has not moved underneath it. When a hash changes,
-# `extract --check` fails: go read what changed in that upstream class,
-# decide whether the shim still matches, then `npm run extract:bless-shims`.
-# `extract:bless` never writes this file.
+# A short stand-in for a long class cannot be diffed against it, so this
+# records instead that neither side has moved. When either hash changes,
+# `extract --check` fails: read what changed, decide whether the shim still
+# matches, then `npm run extract:bless` and say why in patches/LEDGER.md,
+# which has to quote each hash (first 12 characters).
 #
-# Shims with no entry here define a name upstream does not (LongUUID, Geo2D,
-# the RASAero calculators, the Guice stand-ins), so there is nothing to track.
+# Shims with no entry here define a name upstream does not, so there is
+# nothing to track. A `removed` line is a shim that stopped shadowing, with
+# the fingerprint of its removal; the LEDGER has to quote that too.
 
-info/openrocket/core/database/Databases.java 29604737dffcbd4fa515339505e6b4ebfd14e0efb940e3a8bdcac358a5eaa107
-info/openrocket/core/document/OpenRocketDocument.java f0f86a6c28d6d8e6fd3dfdf7ba1d7895de0fec00b24a5380452084810a94231e
-info/openrocket/core/document/Simulation.java 90ef0d7ab84d8daaa757bd92fec364ad4d9532679cff07aa1d4707a6bedac24f
-info/openrocket/core/preferences/ApplicationPreferences.java f24b8e000e30938e5701f606857dee054bcddc11c603734c072ca21eeeb36128
-info/openrocket/core/startup/Application.java 9d7d25ea12fb8026bb75af48394b1e6c6663f62ae8e2ff9bb696540c6b112b05
+info/openrocket/core/database/Databases.java 29604737dffcbd4fa515339505e6b4ebfd14e0efb940e3a8bdcac358a5eaa107 4aba58bf6fe24ba94add54fcbdd517bbd608488571e6fcb0f975e1b4f0c29fd6
+info/openrocket/core/document/OpenRocketDocument.java f0f86a6c28d6d8e6fd3dfdf7ba1d7895de0fec00b24a5380452084810a94231e bccab0baef0b83360f5180af09106d290af9e6614ebad7c03cfd56c946733bdf
+info/openrocket/core/document/Simulation.java 90ef0d7ab84d8daaa757bd92fec364ad4d9532679cff07aa1d4707a6bedac24f 19cfbea73da5e40b7714231a27cfdc31a27d608894a690d9b160c1ce37aaf1d8
+info/openrocket/core/preferences/ApplicationPreferences.java 2530de63220bda9577872b8bc234e8755f5a4351b4c569577767852fb5ea5afb 9074e1a684e448a071a7d6837c63ea76f4bdcbaf0fafebbf7211b6fb187432e5
+info/openrocket/core/startup/Application.java 9d7d25ea12fb8026bb75af48394b1e6c6663f62ae8e2ff9bb696540c6b112b05 f491aebde148d43bf59442ea3f5410679ee0682aff94fbabc8796c6ff1d7ae2a
