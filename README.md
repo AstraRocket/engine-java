@@ -109,9 +109,10 @@ Guardrails: `--check` writes nothing and **exits non-zero** on any of:
 - an extracted file not in the manifest (it compiles, but a regeneration would not produce it);
 - an extracted file carrying any `PATCH(...)` marker with **no** `patches/` counterpart (a regeneration would silently revert it);
 - a patch whose divergence from upstream does not match the blessed baseline in `extract/DIVERGENCE.txt`, or that baseline being absent;
-- the manifest's file list, or the content of the upstream files it names, differing from the `@manifest` and `@upstream` fingerprints in that baseline (so `--src`, `OPENROCKET_SRC` or an edited cache cannot stand in for the pinned commit);
-- a fingerprint in that baseline that `patches/LEDGER.md` does not explain in plain text: its first 12 characters as a code span and its file name (or `@manifest` / `@upstream`) in one paragraph, list item or table row, under a `##` heading ending in a real date, with the `--bless` template filled in. The check fails closed at the level of the section, reading the raw text: a section that holds `<`, `$`, `[` or `]`, a fence with a language after it, a table, or a `===` / `---` line directly under text explains nothing. The only text set aside first is a single-backtick code span that opens and closes on one line (on a line with no doubled or escaped backtick, in a paragraph with no line of unpaired backticks), so write a tag, a generic, a comparison or an index as such code and a URL bare (`extract/ledgerQuote.mjs`; `--check` prints the rule when it refuses an entry);
-- a shadowed upstream class moving since `extract/SHIMS.txt` recorded it, or that file being absent;
+- the manifest's file list, or the content of the upstream files it names, differing from the `@manifest` and `@upstream` fingerprints in that baseline, or the list of patched files or shimmed classes differing from `@patches` or `@shims` (so `--src`, `OPENROCKET_SRC` or an edited cache cannot stand in for the pinned commit);
+- a fingerprint in that baseline or in `extract/SHIMS.txt` that `patches/LEDGER.md` does not explain in plain text: its first 12 characters as a code span and its file name (or `@manifest`, `@upstream`, `@patches` or `@shims`) in one paragraph, list item or table row, under a `##` heading ending in a real date, with the `--bless` template filled in. The check fails closed at the level of the section, reading the raw text: a section that holds `<`, `$`, `[` or `]`, a fence with a language after it, a table, or a `===` / `---` line directly under text explains nothing. The only text set aside first is a single-backtick code span that opens and closes on one line (on a line with no doubled or escaped backtick, in a paragraph with no line of unpaired backticks), so write a tag, a generic, a comparison or an index as such code and a URL bare (`extract/ledgerQuote.mjs`; `--check` prints the rule when it refuses an entry);
+- a shadowed upstream class, or the shim that shadows it, moving since `extract/SHIMS.txt` recorded the pair, or that file being absent;
+- a patch or shim removed since the last bless, or recorded as removed (a `removed` line in `DIVERGENCE.txt` or `SHIMS.txt`), whose removal fingerprint `patches/LEDGER.md` does not quote. The fingerprint hashes the path with its last hash, so the entry that added the file cannot stand for its removal;
 - a class in `src/api/java`, `test/` or `src/jdkstubs` that declares a name upstream has (only the manifest and the shims may provide one).
 
 A `patches/` file whose path isn't in the manifest is a hard error (it would silently never apply).
@@ -140,9 +141,10 @@ npm run parity         # both targets vs the JVM reference
 npm run parity:js      # JS only          npm run parity:wasm   # WASM-GC only
 npm run parity:golden  # rewrite golden.txt (deliberate physics changes only)
 npm run validate       # aero scorecard   npm run validate:supersonic / :strict (fails today by design)
+npm run extract          # regenerate src/java/ from the pinned upstream (fetched itself) plus patches/
 npm run extract:check    # no arguments: fetches the pinned upstream itself
-npm run extract:bless    # re-record extract/DIVERGENCE.txt, then quote what it prints in patches/LEDGER.md
-npm run extract:bless-shims   # re-record extract/SHIMS.txt, after re-reading each flagged upstream class
+npm run extract:bless    # after extract:check, and after reviewing each patch and shim pair it flagged: re-record
+                         # extract/DIVERGENCE.txt and SHIMS.txt, then quote what it prints in patches/LEDGER.md
 ```
 
 **You do not need to clone OpenRocket by hand.** With no `--src` and no
@@ -154,9 +156,9 @@ so bumping the pin re-fetches instead of silently checking against the old
 commit. `--refresh` forces it; `--src <path>` still points at your own checkout,
 which is what you want offline.
 
-`--bless`, `--bless-shims` and `--check` write nothing to `src/java`. Only a bare
-`extract --src …` regenerates the tree, and on a CRLF checkout that rewrites all
-302 files to LF, so do not run it casually.
+`--bless` and `--check` write nothing to `src/java`. Only a bare `extract`
+(`npm run extract`, or with `--src …`) regenerates the tree. It always writes LF,
+as `.gitattributes` keeps every text file.
 
 Or call them directly, which is identical:
 

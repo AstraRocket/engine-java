@@ -1716,3 +1716,103 @@ see `extract/MMROCKET-SIM`), ported onto our upstream file.
 - **Golden re-recorded as v2** with `npm run parity:golden`: the same 407 values,
   recorded on `win32-x64 Eclipse_Temurin_21.0.12.1+1-LTS`.
 - No patch, golden value or fingerprint changed.
+
+## Repinned to upstream `5496188d8` - 2026-12-01
+
+From `319bc7914` (2026-11-17) to `5496188d8` (2026-11-28), the head of canonical
+`unstable` on the day. 45 commits, 15 of them merges: the motor selection dialog's
+user thrust curve marking and motor source filter (PR #3504), desktop 3D fixes
+(fin decal sides and mirroring, tube fin position, canvas redraw), plot and lookup
+dialog fixes, UI fonts, macOS window repaint, translations, and the build back to
+`26.11-SNAPSHOT`. One extracted file moved:
+
+- **`motor/ThrustCurveMotor.java`** (unpatched, PR #3504). Two fields,
+  `userDefined` and `sourceFile`, with builder setters and getters: whether the motor
+  came from a user's thrust curve file, and which file. Desktop's loaders fill them
+  for the motor selection dialog. Nothing in the kernel reads them, and the thrust,
+  mass and digest code is unchanged. Taken unpatched.
+
+No patched file changed upstream in this range, so every patch fingerprint and
+divergence stands. `@upstream` moved with `ThrustCurveMotor.java` to `a2bfc3eb534b`.
+`@manifest` is unchanged at `57a6ac369d07`.
+
+Shim re-reviewed and blessed in `SHIMS.txt`: upstream's `ApplicationPreferences`
+added `EXCLUDED_MOTOR_SOURCES_KEY` with `getExcludedMotorSources` and
+`setExcludedMotorSources`, the desktop motor source filter's setting. Nothing in the
+kernel or the app calls them, so the shim needs no change.
+
+No example file changed upstream, so `sync:examples` was not rerun. The `.ork` loader
+and saver are unchanged, so the app's own file code needs nothing. The desktop 3D
+decal fixes (decal box without the tab, right side at minus u, plus z as the outside
+face) match what `rocket3d/rocketPieces.ts` already draws. `core/build.gradle`, which
+the reference harness reads, is unchanged.
+
+- **Golden:** no value moved; all 407 lines bit-identical on the recording platform.
+- **Parity:** JS and WASM agree with the JVM on all 407 lines.
+- **Reference:** the 4 fixtures agree with pristine upstream at this pin.
+- **Validation:** classic 13/135 and supersonic 61/135, both at their floors.
+- **Catalogs:** `check:digests` against the new build: all 5228 parts and 1068 of
+  1156 motors carry digests, above every floor.
+
+## One bless, and shims need a LEDGER entry - 2026-12-01
+
+`extract --bless` now records both baselines, `DIVERGENCE.txt` and `SHIMS.txt`;
+`--bless-shims` and `npm run extract:bless-shims` are gone, and the flag is refused
+with a message. Keeping the shims apart from the patches was the only thing that
+stopped a routine patch bless from also accepting upstream moving under a shim. That
+job is now the LEDGER's: `extract --check` requires, in a dated entry here that names
+the file, the hash (first 12 characters) of each upstream class a shim shadows and of
+the shim itself, as it already did for each patch, `@manifest` and `@upstream`.
+`SHIMS.txt` gains the shim's own hash as a third column. Before this, editing a shim
+passed the check with nothing recorded; now either side moving fails until someone
+writes down why the shim still fits.
+
+The five shadowed classes at the `5496188d8` pin, upstream class then our shim, as
+`SHIMS.txt` records them:
+
+- `Databases.java`: upstream `29604737dffc`, shim `4aba58bf6fe2`. Upstream unchanged
+  since its last review; the shim was not edited in this change.
+- `OpenRocketDocument.java`: upstream `f0f86a6c28d6`, shim `bccab0baef0b`. Upstream
+  unchanged since its last review; the shim was not edited in this change.
+- `Simulation.java`: upstream `90ef0d7ab84d`, shim `19cfbea73da5`. Upstream unchanged
+  since its last review; the shim was not edited in this change.
+- `ApplicationPreferences.java`: upstream `2530de63220b`, shim `9074e1a684e4`.
+  Re-read at this pin; the motor source filter setting upstream added is desktop UI
+  only, as the repin entry above says, so the shim did not change.
+- `Application.java`: upstream `9d7d25ea12fb`, shim `f491aebde148`. Upstream unchanged
+  since its last review; the shim was not edited in this change.
+
+## Removing a patch or shim needs a LEDGER entry - 2026-12-01
+
+Deleting a patch, regenerating and blessing used to pass `extract --check` with
+nothing written down, and the engine then flew plain upstream for that file. A bless
+that drops a patch from `DIVERGENCE.txt`, or a shim from `SHIMS.txt`, now keeps it
+there as a `removed` line with a removal fingerprint: a sha256 of the path and the
+last hash the baseline held for it (`extract/removals.mjs`). That fingerprint differs
+from every hash the file had while it existed, so the entry that added the file cannot
+stand for its removal. `extract --check` requires each removal fingerprint, with the
+file name, in a dated entry here, as for every other fingerprint, and keeps requiring
+it while the line stands. A path that comes back sheds its `removed` line.
+
+The bless template prints the line to write. No patch or shim is removed today, so
+neither baseline holds a `removed` line and no fingerprint moved.
+
+The declaration scanner (`extract/shimTrack.mjs`) also reads the package from code
+rather than comments, ends a text block only at an unescaped triple quote, and does so
+in linear time when a text block is left unclosed. Guards:
+`web/tests/scripts/shimTrack.test.ts` and `web/tests/scripts/removals.test.ts`.
+
+## The patch and shim lists are fingerprinted - 2026-12-01
+
+A `removed` line only exists when a bless finds the patch or shim in the baseline it
+reads. Deleting `DIVERGENCE.txt` or `SHIMS.txt` before the bless, or deleting the
+baseline line by hand, left no `removed` line and passed the check. Two fingerprints
+join `@manifest` and `@upstream` in `DIVERGENCE.txt`, and the LEDGER has to quote each:
+
+- `@patches` `5a0890a04464`: the sorted list of the 23 patched files.
+- `@shims` `d5cdc23a3792`: the sorted list of the 5 upstream classes a shim shadows.
+
+A patch or shim that leaves, or joins, by any route, moves one of them. A list that
+returns to an earlier set gets that set's fingerprint back, so a removal that undoes an
+addition is caught by its `removed` line when it goes through a bless, and otherwise
+by review of the baseline diff.
