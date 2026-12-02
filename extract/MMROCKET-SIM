@@ -461,7 +461,46 @@
 # `nozzleexitdiameter` as stored and never fill it. A .CDX1 nozzle of 0 (we
 # have no .CDX1 import). Their minimum browser page, "file motor" marks, motor
 # link fit cautions and the catalog additions from RockSim's parts.
+#
+# 2026-12-02: reviewed f984489f through 43ce77d7 (v0.222 to v0.224, 2026-11-29
+# to 2026-11-30). Read from the checkout's files, their changelog.ts and
+# patches/LEDGER.md (KS2), not a git diff. Engine-java: their KS2 patches
+# (BarrowmanCalculator, FlightConditions, FlightConfiguration,
+# RocketComponent, AbstractSimulationStepper, RK4SimulationStepper) and
+# ComponentFactory/OrkEngine bridge changes.
+#
+# TAKEN, EXPORT: a .CDX1 export no longer names a motor the build skips (no
+# usable curve, as an unmatched .ork motor is kept): the launch weight leaves
+# it out, and a named engine's mass counts as part of that weight. It is
+# dropped with `exportRasaeroUnbuiltMotor` (rasaeroExport.ts `builtMotors`).
+#
+# TAKEN, IMPORT: an .ork digest settles a tie between same-name catalog motors
+# (motorDb.ts `matchCatalogMotor`), as desktop's findMotors ranks digest and
+# name matches ahead of name alone. Our catalog keeps one curve per motor, so a
+# digest still cannot choose among one motor's curve files.
+#
+# ALREADY COVERED: repeated centering rings and bulkheads (J5-S3). .ork import
+# reads their `instancecount` and `instanceseparation` (importReaders.ts
+# `readInstances`), and the bridge applies line instances to every
+# LineInstanceable that is not RingInstanceable, rings included. The exact
+# name ahead of AeroTech's HP- name: our tiers match designation, then code,
+# then normalized, so `I65W` never reaches `HP-I65W`. No `<type>` is written
+# on .ork save, so an imported reload is never marked single-use. RockSim pod
+# children's angles about the airframe (their stated open limit) are written
+# and read here already (rktExport.ts `withPodAngle`).
+#
+# NOT AFFECTED: their .rkt lug angle past 180. Our tree bounds it; a pod
+# child's summed angle can pass 180, but desktop's RockSim reader parses
+# `RadialAngle` as radians and ours writes degrees for RockSim, so desktop's
+# clamp is not what decides it.
+#
+# NOT APPLICABLE: KS2's burning nozzle shares (their nozzle patch pair, not
+# carried; we fly upstream's per-motor exits); the camera shroud after
+# separation (their J7-K2 carrier); RASAero rail guides and launch shoes as
+# drag (no .CDX1 import); matching by the file's motor length (desktop does not
+# use it, as their own correction says); recovery sizing, Batch, ejection-delay
+# advice, the roll slider and autosave after a deleted mount, all their own UI.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = f984489f0a4f096142903901208b2a096d705172
-version = 0.221
-dated   = 2026-11-28
+ref     = 43ce77d7dedf4ec55d2372b018d8dd3ee62c4f53
+version = 0.224
+dated   = 2026-11-30
