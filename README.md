@@ -25,6 +25,7 @@ engine-java/
     shims/java/           our replacements for classes we don't extract (Guice, prefs, LongUUID, Geo2D, RASAero…)
     jdkstubs/             java.text.Collator stand-in, the one java.* class TeaVM's JDK lacks
     api/java/api/         the @JSExport facade the browser calls (OpenRocketEngine, …)
+    teavm/                a TeaVM compiler plugin: assertions off, JVM float-to-integer casts
   test/parity/            ParityMain.java + parity.mjs (run-target.mjs, stdout-sync.mjs): JVM↔JS↔WASM agreement check
   validation/             wind-tunnel aero scoring (score.mjs, anchors, fixtures)
   reference/              differential check against pristine upstream core (npm run reference / reference:show; see its README)
@@ -32,7 +33,7 @@ engine-java/
 
 ## How the engine is assembled
 
-OpenRocket's full `core` is ~700 files and pulls in Guice, JAXB, GraalVM-JS, classgraph, none of which TeaVM can compile. So the engine is built from five kinds of source, in one compile:
+OpenRocket's full `core` is ~700 files and pulls in Guice, JAXB, GraalVM-JS, classgraph, none of which TeaVM can compile. So the engine is built from five kinds of source, in one compile, plus a TeaVM compiler plugin (`src/teavm/`, below the rule of thumb):
 
 ### 1. `src/java/`: the OpenRocket physics, extracted to a subset
 
@@ -69,7 +70,15 @@ Where an extracted file is impractical, the upstream class is **not extracted at
 
 Just `java.text.Collator`, the one `java.*` class the extracted physics needs that TeaVM's class library lacks (motor-name sorting). Compiled in a separate source set via `--patch-module` (JPMS forbids `java.*` in the unnamed module, and it can't mix with ordinary sources); on a real JVM the genuine JDK `Collator` wins, so it affects only the TeaVM build. (The kernel uses the `Geo2D` shim above in place of `java.awt.geom`.)
 
-**Rule of thumb:** JDK gap → _jdkstub_; provide a class instead of OpenRocket's → _shim_; edit OpenRocket's class in place → _patch_.
+**Rule of thumb:** JDK gap → _jdkstub_; provide a class instead of OpenRocket's → _shim_; edit OpenRocket's class in place → _patch_; a TeaVM class that exists but behaves unlike the JVM's → _the plugin_ below.
+
+### `src/teavm/`: where TeaVM's own runtime differs from the JVM
+
+`JvmSemanticsPlugin` is a TeaVM compiler plugin (a `ClassHolderTransformer`, registered in `src/teavm/resources/META-INF/services`). TeaVM loads it from the build classpath and it rewrites the compiler's model of each class before code generation, so it covers both targets and leaves the generated output alone. The JVM never loads it, and `teavm-core` is `compileOnly`. It does three things:
+
+- **Assertions off.** TeaVM's `Class.desiredAssertionStatus()` returns true, so OpenRocket's `assert`s ran in the browser. Desktop OpenRocket runs without `-ea`. A flight that ends in OpenRocket's NaN error on the desktop ended in an `AssertionError` on WASM-GC instead. The plugin makes it return false, and fails the build if TeaVM's method is no longer the one-constant body it expects.
+- **JVM float-to-integer casts.** Every `double`/`float` to `long`/`int` cast calls `JvmCasts`: NaN gives 0, and a value out of range gives MIN or MAX (JLS 5.1.3). TeaVM's JavaScript passes the value to `BigInt()`, which throws `RangeError` on NaN and Infinity, so `Math.round(NaN)`, `Double.longValue()` and `String.format("%f", NaN)` crashed the JS engine.
+- **JVM rounding.** Every call to `Math.round` or `StrictMath.round` calls `JvmCasts.round`, which rounds a tie up as the JVM does; TeaVM's rounds it away from zero. Every call to `Math.rint` or `StrictMath.rint` calls `JvmCasts.rint`, which rounds a tie to even and returns NaN, the infinities and values of 2^52 or more unchanged, as the JVM does; TeaVM's `rint` is a call to its `round`.
 
 ### 5. `src/api/`: the @JSExport facade (the browser's entry point)
 

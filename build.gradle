@@ -40,6 +40,11 @@ sourceSets {
             srcDir 'src/java'   // OpenRocket sources (already patched per patches/LEDGER.md)
             srcDir 'src/shims/java'    // replacements for JVM-only surface (e.g. LongUUID)
             srcDir 'src/api/java'      // @JSExport facade (api.OpenRocketEngine) consumed by web/
+            srcDir 'src/teavm/java'    // TeaVM compiler plugin: JVM casts, assertions off
+        }
+        // Registers the plugin with TeaVM (META-INF/services); the JVM never reads it.
+        resources {
+            srcDir 'src/teavm/resources'
         }
     }
     // java.text.Collator stand-in for TeaVM (its class library lacks it). A SEPARATE source set
@@ -87,6 +92,9 @@ dependencies {
     implementation 'org.teavm:teavm-extras-slf4j:0.15.0'
     // @JSExport / JS interop annotations for the API facade.
     implementation 'org.teavm:teavm-jso:0.15.0'
+    // The compiler API src/teavm/java's plugin is written against. TeaVM supplies it when it loads
+    // the plugin; nothing on the JVM loads it, so it stays off the runtime classpath.
+    compileOnly 'org.teavm:teavm-core:0.15.0'
 }
 
 java {

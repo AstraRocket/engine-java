@@ -1414,6 +1414,9 @@ public final class OpenRocketEngine {
         double railExitMinSpeed = JsonLite.dbl(o, "railExitMinSpeed", Double.NaN);
         boolean railAsked = isFinite(railExitMinSpeed) && railExitMinSpeed > 0;
 
+        CoastFailureProbe coastProbe = new CoastFailureProbe();
+        conditions.getSimulationListenerList().add(coastProbe);
+
         try {
             BasicEventSimulationEngine engine = new BasicEventSimulationEngine();
             engine.simulate(conditions);
@@ -1423,6 +1426,9 @@ public final class OpenRocketEngine {
         } catch (SimulationException e) {
             return errorJson(e);
         } catch (RuntimeException e) {
+            if (coastProbe.coastFailed()) {
+                return "{\"error\":\"" + escape(CoastFailureProbe.MESSAGE) + "\"}";
+            }
             return errorJson(e);
         }
     }
