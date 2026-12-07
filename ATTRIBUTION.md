@@ -46,7 +46,9 @@ OpenRocket**: the supersonic-aero model (`supersonicAero`), the Rogers-Kbf body-
 (`rogersKbf`), the stubby-nose subsonic pressure-drag floor (`stubbyNoseFloor`), the RASAero fin
 cross-sections (`airfoilSection`), and the
 wind-tunnel validation harness (`validation/`). Outside the engine, in `web/`: the **`fairing`
-component** and its `<fairing>` `.ork` extension element.
+component** and its `<fairing>` `.ork` extension element, and the **published nozzle exit
+diameters** (`web/src/services/motors/nozzleExits.generated.json`, from their `nozzles.json`, which they
+built from AeroTech's and Loki Research's published drawings and instruction sheets).
 
 These are the **original work of the mmrocket-sim project**
 (<https://github.com/mtnmanak/mmrocket-sim>, by Mountain Man Rockets), designed, implemented and
