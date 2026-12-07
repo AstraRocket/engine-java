@@ -1,0 +1,20 @@
+# Gradle
+/.gradle/
+/build/
+# The VS Code Java extension compiles the project here in the background.
+/bin/
+!/gradle/wrapper/gradle-wrapper.jar
+
+# Pinned OpenRocket checkout that `extract --check` fetches for itself
+# (sparse + blobless; keyed to the ref in extract/UPSTREAM).
+/.openrocket-src/
+/.openrocket-build/
+
+# The reference harness's own Gradle build (compiles pristine upstream core
+# against its real Maven dependencies; nothing here ships).
+reference/.gradle/
+reference/build/
+
+node_modules/
+.DS_Store
+Thumbs.db

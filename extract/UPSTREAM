@@ -12,7 +12,9 @@
 #
 #   engine-java/extract/extract.mjs   clones repo@ref to extract from
 #   web/scripts/sync-examples.mjs     pulls the bundled examples from repo@ref
-#   web/vite.config.ts                bakes ref+date into the app's About dialog
+#   web/vite.config.ts                bakes ref+date into the app's About dialog, and
+#                                     describe (less hash and `release-`) as the
+#                                     OpenRocket engine's version shown there
 #   website/docusaurus.config.ts      bakes ref+date into the docs comparison pages
 #
 # The last two are why `date` exists as a FIELD and not just as prose in this
