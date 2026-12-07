@@ -500,7 +500,72 @@
 # drag (no .CDX1 import); matching by the file's motor length (desktop does not
 # use it, as their own correction says); recovery sizing, Batch, ejection-delay
 # advice, the roll slider and autosave after a deleted mount, all their own UI.
+#
+# 2026-12-06: reviewed 43ce77d7 through e9a75b6b (v0.225 to v0.227, 2026-12-02
+# to 2026-12-05). Read from the checkout's files, their changelog.ts and
+# patches/LEDGER.md, not a git diff; the head was read from .git/HEAD.
+# Engine-java: no shared Java changed. LEDGER.md is as reviewed on 2026-12-02;
+# only their own bridge (OrkEngine.java, ComponentFactory.java) moved.
+#
+# TAKEN, IMPORT: a RockSim structural part whose material is a surface or line
+# density flies at a converted bulk density (rktImport.ts `bulkFromStated`).
+# Desktop takes the density unconverted, so a 1.7 mm G10 fin flew at about
+# 3 kg/m³. Surface divides by the part's thickness, wall or ring length; line
+# by the file's cross-section for tubes and rings. Where it cannot convert, the
+# part flies the default material with a note. Their fallback differs (a linked
+# catalog density); ours drops the stated material.
+#
+# TAKEN, WARNINGS: a recovery device on the ejection charge, or an Automatic or
+# Ejection charge upper stage, whose every possible charge comes from a plugged
+# motor gets a serious warning when the flight shows it did not fire
+# (pluggedCharges.ts), and the motor card cautions before flying. Their
+# "did not open in flight" check for any cause, and the Batch side, are not
+# taken.
+#
+# ALREADY COVERED: motor fit on the measured bore (motorPicker.ts uses the bore
+# unrounded, with the same 1 mm allowance, in the picker and the width
+# warning). Clearing a parachute's Cd drops its catalog link (treeEdit.ts
+# PRESET_SETTERS, as desktop's setters). Pod part angles and fin sets a full
+# turn apart, as the 2026-12-02 entry says.
+#
+# NOT AFFECTED: the Batch nozzle exit from motors that cannot ignite. Both
+# engines count a nozzle only while its motor thrusts (upstream's
+# getThrustingNozzleExitArea, astra's nozzle_areas), and we never fill a blank
+# stage exit. A namespace-prefixed .rkt or .CDX1 root: desktop refuses it too.
+#
+# TAKEN, NOZZLE EXITS: their published AeroTech and Loki nozzle exits
+# (packages/app/src/data/nozzles.json, generated 2026-10-01), 284 of their 291
+# rows matched to our catalog by maker, designation and casing
+# (web/scripts/sync-nozzle-exits.mjs; the 7 others are not in our catalog).
+# Astra flies a motor's published exit only on the MMRocket model and only
+# when its stage leaves the exit blank (engine-astra mass/build.ts
+# resolveNozzle); a typed exit wins. Per motor, not a stage total, and only
+# while it thrusts, so their unlit-motor Batch fix has nothing to land on.
+# Their per-row confidence notes and Loki's machined-exit caution are not
+# carried; the field marks a less certain row instead.
+#
+# TAKEN, DXF: a repeated centering ring or bulkhead is labeled "(cut N)" on
+# its DXF outline, as fins already were (web/src/services/exports/
+# dxfExport.ts discPart). We have no paper template to count copies on.
+#
+# TAKEN, SOURCE FILTER: their EX file-type filter, as a Source choice in our
+# motor picker, dashboard and guides (any, catalog, imported, .eng, .rse;
+# motorDb.ts SOURCE_CHOICES). Our imported motors keep their own maker, not
+# EX, and every motor in our imported list came from an .eng or .rse, so
+# there is no "saved design" type. Cleared on import, as theirs is.
+#
+# TAKEN, MOTOR ROOM: their "Room for" estimate, computed and never stored (no
+# Max motor length field): web/src/services/design/motorBlocked.ts motorRoom,
+# on the same obstacles as our blockedMotors warning, so a motor exactly the
+# room long is never flagged. Shown under the mount's Motor fields and used
+# by Fits the mount. Not taken: their skip of a bulkhead flush with the
+# mount's aft end; ours counts one that overlaps the seat, as blockedMotors
+# does, since a solid disc there stops any motor.
+#
+# NOT APPLICABLE: the RASAero second recovery altitude and rail guide clock
+# angles (no .CDX1 import), Auto delay, export column renames, the roll
+# slider, invisible joiners in notes, all their own UI.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = 43ce77d7dedf4ec55d2372b018d8dd3ee62c4f53
-version = 0.224
-dated   = 2026-11-30
+ref     = e9a75b6b98dabbdc5b1fcc662370502c8d15181a
+version = 0.227
+dated   = 2026-12-05
