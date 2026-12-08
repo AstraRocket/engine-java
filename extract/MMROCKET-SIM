@@ -637,7 +637,38 @@
 # alignment, Scale bore checks, print planning, recovery sizing, the 0.01 s
 # time step floor, preferences across tabs, offline updates and their .rkt ring
 # on a clipped flare (our automatic radii are desktop's, in autoRadius.ts).
+#
+# 2026-12-08: reviewed ca9c8c1a through 4fa8ede4 (v0.230 and one commit after
+# it, 2026-12-08), 54 commits, 344 files, by git diff. No engine-java file
+# changed. Nothing taken.
+#
+# NOZZLES (899d30d5, 98982bb7): sources only, no exit moved. Re-synced with
+# `npm run sync:nozzle-exits`; nozzleExits.generated.json is unchanged.
+#
+# ALREADY COVERED: the motor-fit caution reading exposed overhang at the loaded
+# case diameter (motorRoom.ts measureMotorRoom): blockedMotors already checks
+# every loaded motor at its own diameter, and our room estimate uses the bore,
+# as theirs now does; their shoulder and plate-straddling-the-rim checks match
+# shoulderObstacles and crosses. Their .eng change that any 7+ field line ends
+# the previous block is our rule already (engParser.ts, as desktop); manual
+# .rse masses checked only on the points kept after repair is ours too
+# (rseParser.ts reads them from the finalized curve).
+#
+# NOT TAKEN, WEATHER DATE: their default weather date and "today" are now in
+# the site's time zone, from an Open-Meteo metadata request. We keep the
+# browser's zone (WeatherDialog forecastStart, localToday); decided 2026-12-08.
+#
+# NOT APPLICABLE: their .eng import continuing past a bad header (desktop
+# refuses the file, as we do), .rse exit diameters and late-start repair (we
+# read no stage exit from a file and follow desktop's finalizeThrustCurve),
+# negative deployment and separation altitudes (desktop's field floor is 0, as
+# ours), map link and signed coordinate parsing (our place search is by name),
+# My materials and My parts CSV, fin-set interleave rotation, weighing carry-over
+# by maker and case size, curve provenance and cached samples, RockSim, RASAero
+# and .CDX1 saves, chart keyboard controls, recovery sizing, print planning,
+# autosave, offline copy and their deploy and catalogue tooling, all their own
+# features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = ca9c8c1af5560de5266323a84e8ca68af77924ce
-version = 0.229
+ref     = 4fa8ede4dc45649cde1f3d601511130f0c0e99b6
+version = 0.230
 dated   = 2026-12-08
