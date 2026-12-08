@@ -565,7 +565,79 @@
 # NOT APPLICABLE: the RASAero second recovery altitude and rail guide clock
 # angles (no .CDX1 import), Auto delay, export column renames, the roll
 # slider, invisible joiners in notes, all their own UI.
+#
+# 2026-12-07: reviewed e9a75b6b through 5244be8f (v0.228, 2026-12-07). Read
+# from the checkout's files and their changelog.ts, not a git diff; the head
+# was read from .git/refs. No engine-java file changed.
+#
+# TAKEN, EXPORT: a filled body tube in a .rkt save is written with ID 0, as
+# desktop's BodyTube.getInnerRadius gives it; we wrote the stored wall, so it
+# reopened hollow. A wall past the radius no longer writes a negative ID
+# (rktExport.ts writeTubeWall). Their "remains editable as filled" is not
+# taken: we read ID 0 as desktop does, a wall equal to the radius, which
+# flies the same.
+#
+# TAKEN, EXPORT: the aero table CSV keeps a part's heading distinct from the
+# fixed columns and from an earlier numbered heading (csvExport.ts
+# aeroTableCsv), their "drag CSV keeps colliding headings distinct".
+#
+# TAKEN, IMPORT: a repeated .ork number tag takes its last readable copy, as
+# desktop's handlers apply each one in file order (importTags.ts numTag,
+# which every number read in a part, configuration and launch site goes
+# through). Desktop never writes duplicates; hand-edited files only. Not
+# taken: the average wind element still wins over the legacy windaverage
+# tags whatever their order.
+#
+# ALREADY COVERED OR NOT AFFECTED: the 1 s time step cap (SIM_BOUNDS.timeStep);
+# the .eng final zero sample and negative delays (we follow desktop's
+# finalizeThrustCurve and its dash-split delays); the too-wide caution on the
+# real casing (ours is the catalog diameter, by the same 1 mm rule); MSL wind
+# heights with no site altitude (desktop's 0 m site, as here); .rkt staging
+# timers (we write none).
+#
+# NOT APPLICABLE: recovery weight and canopy sizing and packing, their .rkt
+# RockSim motor questions and simulation merging, .CDX1 import, the
+# save-completeness marks and save-loss header, flight-result rows in .ork
+# saves, the component table, workbooks, schematic and jig headings, Batch,
+# My parts and My materials, rail button auto-place, .txt motor files, their
+# EX library, catalog freshness notices and the nozzle decision on save (we
+# never fill a stage exit), all their own features.
+#
+# 2026-12-08: reviewed 5244be8f through ca9c8c1a (v0.229 and 7 commits after
+# it, 2026-12-07), 35 commits, 271 files, by git diff. No engine-java file
+# changed.
+#
+# TAKEN, NOZZLES (caf04572): Loki's Reload Kits list names the nozzle for
+# I110-LW (#16), J474-CT (#28), I426LB (#22) and K627LR (#25), which had the
+# 38 mm case defaults; L1040LR drops to low confidence. Re-synced with
+# `npm run sync:nozzle-exits`: two exits move (I110-LW 19.812 to 16.002 mm,
+# J474-CT 19.812 to 22.86 mm), the other two change part and confidence only.
+#
+# TAKEN, RAIL NEEDED (87a1e55e): a speed reached over guide travel already
+# covered, after the rocket slides back, does not count. Our probe flies a long
+# rod and answered at the first step whose speed reached the target, wherever
+# the rocket was, which understates the rail after a slide-back. RailSpeedProbe
+# (engine-java/src/api) and the kernel's Probe (kernel/src/sim/flight/
+# listeners.rs first_passage) now keep the farthest travel and take the
+# crossing on new travel only; a flight that never slides back gives the same
+# figure, so parity is untouched. Their saved-run profile flag has no analogue:
+# we keep no rail profile, only the answer.
+#
+# TAKEN, MOTOR ROOM (motorRoom.ts): the case that overhangs the mount is
+# checked against what is around it. motorBlocked.ts read a narrowing shell and
+# a shoulder only ahead of the mount; both now also count behind the mount's
+# aft end when the case reaches there (a tail cone narrowing below the case, a
+# capped shoulder). Not taken: their filled-tube and taper-ahead checks, which
+# ours already made, and their rail interference for shrouds and bumps (we have
+# no rail interference check).
+#
+# NOT APPLICABLE: their /describe and /nozzles API, catalog publishing with
+# nozzle rows (ours comes from ThrustCurve; see TODO.md), RockSim staging after
+# a motor answer, clock angle fallbacks, fin tab and shoulder fitting, fin
+# alignment, Scale bore checks, print planning, recovery sizing, the 0.01 s
+# time step floor, preferences across tabs, offline updates and their .rkt ring
+# on a clipped flare (our automatic radii are desktop's, in autoRadius.ts).
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = e9a75b6b98dabbdc5b1fcc662370502c8d15181a
-version = 0.227
-dated   = 2026-12-05
+ref     = ca9c8c1af5560de5266323a84e8ca68af77924ce
+version = 0.229
+dated   = 2026-12-08

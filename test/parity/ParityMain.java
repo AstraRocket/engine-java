@@ -51,6 +51,22 @@ public final class ParityMain {
         stepperScenarios();
         lookupTableScenarios();
         expressionScenarios();
+        railFirstPassageScenarios();
+    }
+
+    /**
+     * The rail probe's first-passage rule on the cases the astra kernel's `first_passage` tests assert, with the same
+     * expected answers there (1.5, NaN, 0.1; NaN, 2.0, 2.5): no parity flight slides back on its rail.
+     */
+    private static void railFirstPassageScenarios() {
+        line("rail.firstPassage.climb",
+                api.RailSpeedProbe.firstPassage(10.0, 1.0, 1.0, 20.0, 2.0, 15.0),
+                api.RailSpeedProbe.firstPassage(10.0, 1.0, 1.0, 14.0, 2.0, 15.0),
+                api.RailSpeedProbe.firstPassage(Double.NaN, Double.NaN, 0.0, 16.0, 0.1, 15.0));
+        line("rail.firstPassage.slideBack",
+                api.RailSpeedProbe.firstPassage(10.0, 1.0, 2.0, 20.0, 1.5, 15.0),
+                api.RailSpeedProbe.firstPassage(10.0, 1.0, 2.0, 30.0, 3.0, 15.0),
+                api.RailSpeedProbe.firstPassage(10.0, 1.0, 2.0, 14.0, 3.0, 13.0));
     }
 
     private static void rollScenarios() {
