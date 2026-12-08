@@ -8,7 +8,7 @@ import info.openrocket.core.simulation.listeners.AbstractSimulationListener;
 import info.openrocket.core.util.CoordinateIF;
 
 /** Runs on a separate probe flight so the real flight stays byte-identical to upstream; result is a rod length, not travel. */
-final class RailSpeedProbe extends AbstractSimulationListener {
+public final class RailSpeedProbe extends AbstractSimulationListener {
 
 	private final double minSpeed;
 	private final boolean guideAware;
@@ -18,6 +18,8 @@ final class RailSpeedProbe extends AbstractSimulationListener {
 	private double prevSpeed = Double.NaN;
 	private double prevDistance = Double.NaN;
 	private double maxSpeed = 0;
+	/** The farthest travel reached so far, m. */
+	private double reach = 0;
 	private boolean done = false;
 
 	/** One-slot array, not a field: listeners are shallow-cloned and must share it. */
@@ -57,22 +59,51 @@ final class RailSpeedProbe extends AbstractSimulationListener {
 		}
 		double speed = status.getRocketVelocity().length();
 		double distance = status.getRocketPosition().sub(origin).length();
-		if (speed >= minSpeed) {
-			double at = distance;
-			if (!Double.isNaN(prevSpeed) && speed > prevSpeed) {
-				at = prevDistance + (distance - prevDistance) * (minSpeed - prevSpeed) / (speed - prevSpeed);
-			}
+		double at = firstPassage(prevSpeed, prevDistance, reach, speed, distance, minSpeed);
+		if (!Double.isNaN(at)) {
 			result[0] = at + offset;
 			end(status);
 			return;
 		}
-		if (speed < maxSpeed && !anyThrusting(status)) {
+		if (speed < minSpeed && speed < maxSpeed && !anyThrusting(status)) {
 			end(status);
 			return;
 		}
 		maxSpeed = Math.max(maxSpeed, speed);
+		reach = Math.max(reach, distance);
 		prevSpeed = speed;
 		prevDistance = distance;
+	}
+
+	/**
+	 * The travel at which a step reached {@code minSpeed} on guide travel never covered before, or NaN. A rocket that
+	 * slides back and climbs again leaves a shorter guide on the first pass, at the speed it had then, so a speed
+	 * reached over travel already covered does not count. Without a slide-back this is the plain crossing,
+	 * interpolated between the steps around it. Public for the parity harness, which pins the cases the kernel's
+	 * {@code first_passage} tests assert (engine-astra/kernel/src/sim/flight/listeners.rs).
+	 */
+	public static double firstPassage(double prevSpeed, double prevDistance, double reach, double speed, double distance,
+			double minSpeed) {
+		if (Double.isNaN(prevSpeed)) {
+			return speed >= minSpeed ? distance : Double.NaN;
+		}
+		if (distance <= reach) {
+			return Double.NaN;
+		}
+		// Where this step's new travel starts, and the speed there.
+		double fromDistance = prevDistance;
+		double fromSpeed = prevSpeed;
+		if (reach > prevDistance) {
+			fromDistance = reach;
+			fromSpeed = prevSpeed + (speed - prevSpeed) * (reach - prevDistance) / (distance - prevDistance);
+		}
+		if (fromSpeed >= minSpeed) {
+			return fromDistance;
+		}
+		if (speed < minSpeed) {
+			return Double.NaN;
+		}
+		return fromDistance + (distance - fromDistance) * (minSpeed - fromSpeed) / (speed - fromSpeed);
 	}
 
 	private void end(SimulationStatus status) throws SimulationException {

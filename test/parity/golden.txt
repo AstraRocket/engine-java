@@ -1,4 +1,4 @@
-# golden v2 sha256=fdc378d3fa6cb4c5ea844790bd28a8f2a0911d2ebf107dbcf0b3ea808d085086 lines=407 generated=2026-11-30T02:21:00.001Z commit=e80741c9f86f35180cbc75ce66671069d0fe21b5
+# golden v2 sha256=5b855fdf85091f4fd9ee138d41480903350596d04b756f537e87bda7f7ee029f lines=409 generated=2026-12-08T14:12:24.595Z commit=e0ff85b652b050125445068837ef3d786b66dc67
 # recorded on: win32-x64 Eclipse_Temurin_21.0.12.1+1-LTS
 # The JVM reference output, recorded deliberately with `npm run parity:golden`.
 # parity.mjs re-verifies the sha256 above (which covers the line above too) on every
@@ -411,3 +411,5 @@ expression.fault.18|0.0|0.0
 expression.fault.19|0.0|0.0
 expression.flown|1.0|0.0|0.0|1.0|1.0
 expression.left|0.0
+rail.firstPassage.climb|1.5|NaN|0.1
+rail.firstPassage.slideBack|NaN|2.0|2.5
