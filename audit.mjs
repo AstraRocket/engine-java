@@ -3,12 +3,13 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { webRoot } from './web-root.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const VENDORED = [
-  '../web/src/engine/vendor/openrocket-engine.mjs',
-  '../web/public/engine/openrocket-engine.wasm',
-  '../web/public/engine/openrocket-engine.wasm-runtime.js',
+  'src/engine/vendor/openrocket-engine.mjs',
+  'public/engine/openrocket-engine.wasm',
+  'public/engine/openrocket-engine.wasm-runtime.js',
 ];
 
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit' }).status === 0;
@@ -17,7 +18,7 @@ const node = (...args) => run(process.execPath, args);
 const hashes = () =>
   VENDORED.map((f) =>
     createHash('sha256')
-      .update(readFileSync(join(ROOT, f)))
+      .update(readFileSync(join(webRoot(), f)))
       .digest('hex'),
   );
 

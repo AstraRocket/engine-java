@@ -79,8 +79,7 @@ public final class RailSpeedProbe extends AbstractSimulationListener {
 	 * The travel at which a step reached {@code minSpeed} on guide travel never covered before, or NaN. A rocket that
 	 * slides back and climbs again leaves a shorter guide on the first pass, at the speed it had then, so a speed
 	 * reached over travel already covered does not count. Without a slide-back this is the plain crossing,
-	 * interpolated between the steps around it. Public for the parity harness, which pins the cases the kernel's
-	 * {@code first_passage} tests assert (engine-astra/kernel/src/sim/flight/listeners.rs).
+	 * interpolated between the steps around it. Public for the parity harness, which pins its cases.
 	 */
 	public static double firstPassage(double prevSpeed, double prevDistance, double reach, double speed, double distance,
 			double minSpeed) {

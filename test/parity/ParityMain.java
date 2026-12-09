@@ -55,8 +55,8 @@ public final class ParityMain {
     }
 
     /**
-     * The rail probe's first-passage rule on the cases the astra kernel's `first_passage` tests assert, with the same
-     * expected answers there (1.5, NaN, 0.1; NaN, 2.0, 2.5): no parity flight slides back on its rail.
+     * The rail probe's first-passage rule on a climb, a slide back and a second climb (1.5, NaN, 0.1; NaN, 2.0, 2.5):
+     * no parity flight slides back on its rail.
      */
     private static void railFirstPassageScenarios() {
         line("rail.firstPassage.climb",

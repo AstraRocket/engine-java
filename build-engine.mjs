@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import { gradleArgv, javaExe } from './gradle-exec.mjs';
+import { webRoot } from './web-root.mjs';
 
 const engineRoot = dirname(fileURLToPath(import.meta.url));
 // Neither flag means both: a stale .wasm silently runs old physics (browsers prefer WASM-GC).
@@ -12,9 +13,9 @@ const wantJs = process.argv.includes('--js');
 const wantWasm = process.argv.includes('--wasm');
 const targets = wantJs === wantWasm ? ['js', 'wasm'] : wantJs ? ['js'] : ['wasm'];
 const noCopy = process.argv.includes('--no-copy');
-const vendorDir = join(engineRoot, '..', 'web', 'src', 'engine', 'vendor');
+const vendorDir = () => join(webRoot(), 'src', 'engine', 'vendor');
 // In public/, not src/: Vite import-analysis warns on the loader's dynamic imports.
-const publicEngineDir = join(engineRoot, '..', 'web', 'public', 'engine');
+const publicEngineDir = () => join(webRoot(), 'public', 'engine');
 
 // Drop an invalid JAVA_HOME so Gradle resolves its own JVM.
 const env = { ...process.env };
@@ -26,15 +27,15 @@ const TARGETS = {
     label: 'JS',
     gradleTask: 'generateJavaScript',
     destRel: 'web/src/engine/vendor/',
-    copies: [[join(teavmOut, 'js', 'astrarrocketjs-engine.js'), join(vendorDir, 'openrocket-engine.mjs')]],
+    copies: [[join(teavmOut, 'js', 'astrarrocketjs-engine.js'), join(vendorDir(), 'openrocket-engine.mjs')]],
   },
   wasm: {
     label: 'WASM-GC',
     gradleTask: 'buildWasmGC',
     destRel: 'web/public/engine/',
     copies: [
-      [join(teavmOut, 'wasm-gc', 'astrarrocketjs-engine.wasm'), join(publicEngineDir, 'openrocket-engine.wasm')],
-      [join(teavmOut, 'wasm-gc', 'astrarrocketjs-engine.wasm-runtime.js'), join(publicEngineDir, 'openrocket-engine.wasm-runtime.js')],
+      [join(teavmOut, 'wasm-gc', 'astrarrocketjs-engine.wasm'), join(publicEngineDir(), 'openrocket-engine.wasm')],
+      [join(teavmOut, 'wasm-gc', 'astrarrocketjs-engine.wasm-runtime.js'), join(publicEngineDir(), 'openrocket-engine.wasm-runtime.js')],
     ],
   },
 };

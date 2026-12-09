@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { webRoot } from '../web-root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The sinks must be installed before import: the kernel reads them once at evaluation.
@@ -10,7 +11,7 @@ let kernelStderr = '';
 globalThis.$rt_putStdoutCustom ??= () => {};
 globalThis.$rt_putStderrCustom = (chunk) => { kernelStderr += chunk; };
 const engine = await import(
-  pathToFileURL(join(here, '..', '..', 'web', 'src', 'engine', 'vendor', 'openrocket-engine.mjs')).href
+  pathToFileURL(join(webRoot(), 'src', 'engine', 'vendor', 'openrocket-engine.mjs')).href
 );
 const resetEngine = () => engine.reset();
 class OrkRocket {
