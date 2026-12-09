@@ -8,6 +8,7 @@
 # Pinned OpenRocket checkout that `extract --check` fetches for itself
 # (sparse + blobless; keyed to the ref in extract/UPSTREAM).
 /.openrocket-src/
+# Desktop OpenRocket at the same ref, built whole by `npm run openrocket:build`.
 /.openrocket-build/
 
 # The reference harness's own Gradle build (compiles pristine upstream core

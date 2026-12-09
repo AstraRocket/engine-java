@@ -7,6 +7,7 @@ import { TARGET_COMPLETE, writeStdoutSync } from './stdout-sync.mjs';
 import { goldenLineMatch, linesMatch } from './lineMatch.mjs';
 import { jvmReference, readGoldenText, writeGoldenText } from './golden.mjs';
 import { gradleArgv, javaExe } from '../../gradle-exec.mjs';
+import { webRoot } from '../../web-root.mjs';
 
 const say = (line) => writeStdoutSync(line + '\n');
 
@@ -47,10 +48,10 @@ execFileSync(process.execPath, [join(engineRoot, 'build-engine.mjs'), ...targets
 console.error('parity: running JVM reference (parityJvm) …');
 const jvmRaw = gradle(['parityJvm', '--quiet', '--console=plain', ...NO_DAEMON]);
 
-const webRoot = resolve(engineRoot, '..', 'web');
-const jsPath = join(webRoot, 'src', 'engine', 'vendor', 'openrocket-engine.mjs');
-const wasmPath = join(webRoot, 'public', 'engine', 'openrocket-engine.wasm');
-const wasmRuntimePath = join(webRoot, 'public', 'engine', 'openrocket-engine.wasm-runtime.js');
+const web = webRoot();
+const jsPath = join(web, 'src', 'engine', 'vendor', 'openrocket-engine.mjs');
+const wasmPath = join(web, 'public', 'engine', 'openrocket-engine.wasm');
+const wasmRuntimePath = join(web, 'public', 'engine', 'openrocket-engine.wasm-runtime.js');
 const runnerPath = join(here, 'run-target.mjs');
 
 const TARGET_TIMEOUT_MS = 2 * 60 * 1000;

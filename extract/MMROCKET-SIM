@@ -528,19 +528,16 @@
 # PRESET_SETTERS, as desktop's setters). Pod part angles and fin sets a full
 # turn apart, as the 2026-12-02 entry says.
 #
-# NOT AFFECTED: the Batch nozzle exit from motors that cannot ignite. Both
-# engines count a nozzle only while its motor thrusts (upstream's
-# getThrustingNozzleExitArea, astra's nozzle_areas), and we never fill a blank
-# stage exit. A namespace-prefixed .rkt or .CDX1 root: desktop refuses it too.
+# NOT AFFECTED: the Batch nozzle exit from motors that cannot ignite. This
+# engine counts a nozzle only while its motor thrusts (upstream's
+# getThrustingNozzleExitArea), and never fills a blank stage exit. A namespace-prefixed .rkt or .CDX1 root: desktop refuses it too.
 #
 # TAKEN, NOZZLE EXITS: their published AeroTech and Loki nozzle exits
 # (packages/app/src/data/nozzles.json, generated 2026-10-01), 284 of their 291
 # rows matched to our catalog by maker, designation and casing
 # (web/scripts/sync-nozzle-exits.mjs; the 7 others are not in our catalog).
-# Astra flies a motor's published exit only on the MMRocket model and only
-# when its stage leaves the exit blank (engine-astra mass/build.ts
-# resolveNozzle); a typed exit wins. Per motor, not a stage total, and only
-# while it thrusts, so their unlit-motor Batch fix has nothing to land on.
+# The catalog's exit is per motor, not a stage total, and this engine never
+# reads it, so their unlit-motor Batch fix has nothing to land on here.
 # Their per-row confidence notes and Loki's machined-exit caution are not
 # carried; the field marks a less certain row instead.
 #

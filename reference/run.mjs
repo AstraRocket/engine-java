@@ -5,10 +5,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { provision } from './provision.mjs';
 import { gradleArgv, javaExe } from '../gradle-exec.mjs';
+import { webRoot } from '../web-root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const engineRoot = join(here, '..');
-const repoRoot = join(engineRoot, '..');
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -68,7 +68,7 @@ const shippedLines = async (fixturePath) => {
   globalThis.$rt_putStdoutCustom ??= () => {};
   globalThis.$rt_putStderrCustom ??= () => {};
   const engine = await import(
-    pathToFileURL(join(repoRoot, 'web', 'src', 'engine', 'vendor', 'openrocket-engine.mjs')).href
+    pathToFileURL(join(webRoot(), 'src', 'engine', 'vendor', 'openrocket-engine.mjs')).href
   );
 
   const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));

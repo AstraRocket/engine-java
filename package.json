@@ -21,6 +21,7 @@
     "reference:show": "node reference/run.mjs --show",
     "extract": "node extract/extract.mjs",
     "extract:check": "node extract/extract.mjs --check",
-    "extract:bless": "node extract/extract.mjs --bless"
+    "extract:bless": "node extract/extract.mjs --bless",
+    "openrocket:build": "node build-openrocket.mjs"
   }
 }

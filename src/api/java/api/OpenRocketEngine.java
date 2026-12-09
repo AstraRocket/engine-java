@@ -1421,7 +1421,7 @@ public final class OpenRocketEngine {
             BasicEventSimulationEngine engine = new BasicEventSimulationEngine();
             engine.simulate(conditions);
             FlightData data = engine.getFlightData();
-            double railNeeded = railAsked ? railLengthNeeded(ctx, o, railExitMinSpeed) : Double.NaN;
+            double railNeeded = railAsked ? railLengthNeeded(ctx, o, railExitMinSpeed, coastProbe) : Double.NaN;
             return flightDataToJson(data, fullSeries, appIds(ctx), railAsked, railNeeded);
         } catch (SimulationException e) {
             return errorJson(e);
@@ -1550,13 +1550,18 @@ public final class OpenRocketEngine {
 
     private static final double PROBE_MAX_TIME_S = 60;
 
-    private static double railLengthNeeded(RocketCtx ctx, Map<String, Object> o, double minSpeed)
-            throws SimulationException {
+    /**
+     * The probe's flight carries the flight's coast probe: the flight has finished, so a coast simulation that fails
+     * inside the probe's flight is again the second simulation left open.
+     */
+    private static double railLengthNeeded(RocketCtx ctx, Map<String, Object> o, double minSpeed,
+            CoastFailureProbe coastProbe) throws SimulationException {
         SimulationConditions probe = buildConditions(ctx, o);
         probe.setLaunchRodLength(PROBE_ROD_M);
         probe.setMaxSimulationTime(Math.min(probe.getMaxSimulationTime(), PROBE_MAX_TIME_S));
         RailSpeedProbe listener = new RailSpeedProbe(minSpeed, JsonLite.bool(o, "guideAwareRodClearance", false));
         probe.getSimulationListenerList().add(listener);
+        probe.getSimulationListenerList().add(coastProbe);
         new BasicEventSimulationEngine().simulate(probe);
         return listener.railLength();
     }

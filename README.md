@@ -2,10 +2,10 @@
 
 This module turns the **OpenRocket** simulation core (`info.openrocket.core`, at the commit `extract/UPSTREAM` pins) into engine modules the web app runs entirely in the browser. It does that by **extraction**: carving the physics subset out of OpenRocket, applying a few compatibility overrides, and compiling the result with **TeaVM** to **two targets**: a **WebAssembly (WASM-GC)** module and a **JavaScript** module.
 
-The committed outputs let the web app build without a JDK:
+The committed outputs let the web app build without a JDK. They go into the simulator's web app, `<web>` below: `SIMULATOR_WEB` when set, else `../web` (engine-java inside a simulator checkout), else `../simulator/web` (engine-java beside one); `web-root.mjs` decides, for the build and for every check that reads the vendored engine.
 
-- JS → `../web/src/engine/vendor/openrocket-engine.mjs`
-- WASM → `../web/public/engine/openrocket-engine.wasm` (+ its `openrocket-engine.wasm-runtime.js` loader)
+- JS → `<web>/src/engine/vendor/openrocket-engine.mjs`
+- WASM → `<web>/public/engine/openrocket-engine.wasm` (+ its `openrocket-engine.wasm-runtime.js` loader)
 
 The app loads WASM-GC by default and falls back to JS; you only touch this module to change the engine itself or to upgrade OpenRocket.
 
@@ -18,6 +18,8 @@ engine-java/
   build.gradle            TeaVM build: JS (teavm.js) + WASM-GC (teavm.wasmGC); see "Build" below
   package.json            no deps, nothing to install, just named `npm run` entry points
   build-engine.mjs        one-step build + vendor into web/  (both targets; --js / --wasm for one)
+  web-root.mjs            where the simulator's web app is (SIMULATOR_WEB, ../web, ../simulator/web)
+  build-openrocket.mjs    desktop OpenRocket, unmodified, at extract/UPSTREAM, into .openrocket-build (see "Build")
   extract/                  extract.mjs + manifest.txt: regenerate src/java/ from OpenRocket
   patches/                22 full-file OVERRIDES of OpenRocket sources (why each, in the file header)
   src/
@@ -143,7 +145,7 @@ the Node helper scripts named entry points, so `npm run parity` works the way it
 
 ```bash
 npm run audit          # every engine check, in order, stopping at the first failure (CI runs only extract and the floors)
-npm run build          # both targets, vendored into ../web/   (= node build-engine.mjs)
+npm run build          # both targets, vendored into <web>   (= node build-engine.mjs)
 npm run build:js       # JS only
 npm run build:wasm     # WASM-GC only
 npm run parity         # both targets vs the JVM reference
@@ -154,7 +156,16 @@ npm run extract          # regenerate src/java/ from the pinned upstream (fetche
 npm run extract:check    # no arguments: fetches the pinned upstream itself
 npm run extract:bless    # after extract:check, and after reviewing each patch and shim pair it flagged: re-record
                          # extract/DIVERGENCE.txt and SHIMS.txt, then quote what it prints in patches/LEDGER.md
+npm run openrocket:build # desktop OpenRocket, whole and unmodified, at extract/UPSTREAM, into .openrocket-build
 ```
+
+**`openrocket:build`** clones the commit in `extract/UPSTREAM` with the parts database it pins as its submodule,
+and builds its `core` with Gradle, every dependency checked against `extract/upstream-verification-metadata.xml`.
+The web app's desktop file checks (`npm run check -- desktop helpers` in `web/`) and catalog syncs run against it:
+they need what the extract leaves out (the file loaders, the startup, the parts database) and an OpenRocket no
+patch has touched. Nothing in the engine's own build or tests uses it. When the pin moves, run
+`npm run openrocket:build -- --write-verification`, review the change to the verification file, then build again
+without the flag.
 
 **You do not need to clone OpenRocket by hand.** With no `--src` and no
 `OPENROCKET_SRC`, the extractor clones the exact repo and ref from
@@ -172,9 +183,9 @@ as `.gitattributes` keeps every text file.
 Or call them directly, which is identical:
 
 ```bash
-node build-engine.mjs            # BOTH targets (default), vendored into ../web/
-node build-engine.mjs --js       # JS   → ../web/src/engine/vendor/openrocket-engine.mjs
-node build-engine.mjs --wasm     # WASM → ../web/public/engine/openrocket-engine.wasm (+ runtime)
+node build-engine.mjs            # BOTH targets (default), vendored into <web>
+node build-engine.mjs --js       # JS   → <web>/src/engine/vendor/openrocket-engine.mjs
+node build-engine.mjs --wasm     # WASM → <web>/public/engine/openrocket-engine.wasm (+ runtime)
 
 # …or the raw Gradle tasks they wrap:
 ./gradlew generateJavaScript     # JS target (teavm.js)

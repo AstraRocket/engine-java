@@ -20,6 +20,7 @@ import process from 'node:process';
 import { LEDGER_RULE, ledgerExplains } from './ledgerQuote.mjs';
 import { declaredPackage, declaredTypeNames, shimChanges } from './shimTrack.mjs';
 import { nextRemovals, REMOVED_LINE } from './removals.mjs';
+import { webRoot } from '../web-root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const engineRoot = join(here, '..');
@@ -550,7 +551,7 @@ if (!hasBaseline && !bless) {
 }
 
 // Escapes allowed: `"([^"]*)"` would drop `Styrofoam \"Blue foam\" (XPS)` from both sides and still balance.
-const MATERIALS_JSON = join(engineRoot, '..', 'web', 'public', 'data', 'materials.generated.json');
+const materialsJson = () => join(webRoot(), 'public', 'data', 'materials.generated.json');
 // The optional fourth number is the shear modulus; a call without one means 0.
 const JAVA_MATERIAL = /newMaterial\(Type\.(BULK|SURFACE|LINE),\s*"((?:[^"\\]|\\.)*)",\s*([0-9.eE+-]+)(?:,\s*([0-9.eE+-]+))?/g;
 // Java literals escape non-ASCII ("Cr\u00eape paper") and inner quotes; the JSON does not.
@@ -562,6 +563,12 @@ const materialKey = (type, name) => JSON.stringify([type.toLowerCase(), name]);
 const materialDrift = (() => {
   const javaPath = join(coreJavaRoot, 'info', 'openrocket', 'core', 'database', 'Databases.java');
   if (!existsSync(javaPath)) return [`cannot compare: ${javaPath} is missing`];
+  let MATERIALS_JSON;
+  try {
+    MATERIALS_JSON = materialsJson();
+  } catch (e) {
+    return [`cannot compare: ${e.message}`];
+  }
   if (!existsSync(MATERIALS_JSON)) {
     return [`cannot compare: ${MATERIALS_JSON} is missing - run web/scripts/sync-materials.mjs`];
   }
