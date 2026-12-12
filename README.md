@@ -21,7 +21,7 @@ engine-java/
   package.json            no deps, nothing to install, just named `npm run` entry points
   build-engine.mjs        one-step build into dist/  (both targets; --js / --wasm for one)
   dist/                   the build outputs (gitignored); a release publishes them
-  .github/workflows/      ci.yml (the checks, on pull requests and pushes) + release.yml (tag v<version> → GitHub release)
+  .github/workflows/      ci.yml (the checks, on pull requests) + release.yml (a new version on master → GitHub release v<version>)
   build-openrocket.mjs    desktop OpenRocket, unmodified, at extract/UPSTREAM, into .openrocket-build (see "Build")
   extract/                  extract.mjs + manifest.txt: regenerate src/java/ from OpenRocket
   patches/                22 full-file OVERRIDES of OpenRocket sources (why each, in the file header)
@@ -138,7 +138,7 @@ A delta of 0 fails `--check` and `--bless` refuses it; delete the patch.
 
 Comparing `src/java` to the patch also can never see upstream moving underneath; the per-patch numbers and upstream hashes are what surface that on an upgrade.
 
-`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request and on every push to `dev` and `master` (`.github/workflows/ci.yml`), and so does `npm run audit`.
+`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request into `dev` or `master` (`.github/workflows/ci.yml`), and so does `npm run audit`.
 
 **At build time nothing is applied**: `src/java/` is committed already in its final state, so Gradle just compiles it. Extraction is a deliberate step you run only on an OpenRocket upgrade (then re-audit each `patches/` file against the new upstream).
 
