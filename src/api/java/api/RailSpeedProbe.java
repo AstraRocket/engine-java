@@ -12,6 +12,7 @@ public final class RailSpeedProbe extends AbstractSimulationListener {
 
 	private final double minSpeed;
 	private final boolean guideAware;
+	private final boolean rail;
 
 	private CoordinateIF origin = null;
 	private double offset = 0;
@@ -26,9 +27,10 @@ public final class RailSpeedProbe extends AbstractSimulationListener {
 	private final double[] result = { Double.NaN };
 
 	/** minSpeed in m/s. */
-	RailSpeedProbe(double minSpeed, boolean guideAware) {
+	RailSpeedProbe(double minSpeed, boolean guideAware, boolean rail) {
 		this.minSpeed = minSpeed;
 		this.guideAware = guideAware;
+		this.rail = rail;
 	}
 
 	@Override
@@ -48,7 +50,7 @@ public final class RailSpeedProbe extends AbstractSimulationListener {
 		origin = status.getRocketPosition();
 		if (guideAware) {
 			// Not the real rod minus its effective length: a rod shorter than the overhang clamps that to the rod.
-			offset = GuideClearanceListener.guideOffset(status.getConfiguration());
+			offset = GuideClearanceListener.guideOffset(status.getConfiguration(), rail);
 		}
 	}
 

@@ -677,6 +677,36 @@ public final class OpenRocketEngine {
     }
 
     /**
+     * The structure weighed with every stage on but the grounded ones (a JSON array of stage ids), each with its
+     * sub-stages as setStageActiveById turns them off: what a build of the configuration that grounds them reads as
+     * massEmpty. In a configuration of its own, so the selected one is left as it is.
+     */
+    @JSExport
+    public static String getDryMass(int rocketHandle, String groundedIdsJson) {
+        try {
+            RocketCtx ctx = get(rocketHandle, RocketCtx.class, "a rocket");
+            Object parsed = JsonLite.parse(groundedIdsJson);
+            if (!(parsed instanceof List)) {
+                throw new IllegalArgumentException("groundedStageIds must be an array");
+            }
+            FlightConfiguration config = new FlightConfiguration(ctx.rocket);
+            for (Object id : (List<?>) parsed) {
+                RocketComponent comp = id instanceof String ? ctx.ids.get(id) : null;
+                if (!(comp instanceof AxialStage)) {
+                    throw new IllegalArgumentException("Component id '" + id + "' is not a stage");
+                }
+                config._setStageActive(((AxialStage) comp).getStageNumber(), false);
+            }
+            config.update();
+            StringBuilder sb = new StringBuilder("{");
+            num(sb, "mass", MassCalculator.calculateStructure(config).getMass());
+            return sb.append('}').toString();
+        } catch (RuntimeException e) {
+            return errorJson(e);
+        }
+    }
+
+    /**
      * As `RockSimSaver.setStageOverrides`: each of the first three stages weighed alone, and the CG of the stack
      * from the sustainer through it, in configurations of their own. Toggling the selected configuration instead
      * changes the rocket's length, and with it an automatic shock cord's length and mass.
@@ -1540,10 +1570,15 @@ public final class OpenRocketEngine {
 
         // Absent when off, so the default flight stays byte-identical to upstream.
         if (JsonLite.bool(o, "guideAwareRodClearance", false)) {
-            conditions.getSimulationListenerList().add(new GuideClearanceListener());
+            conditions.getSimulationListenerList().add(new GuideClearanceListener(railLauncher(o)));
         }
 
         return conditions;
+    }
+
+    /** The simulation's launcher for guide-aware clearance: "rail", else a rod (the app's default when unset). */
+    private static boolean railLauncher(Map<String, Object> o) {
+        return "rail".equals(JsonLite.str(o, "launcher", "rod"));
     }
 
     private static final double PROBE_ROD_M = 1.0e6;
@@ -1559,7 +1594,8 @@ public final class OpenRocketEngine {
         SimulationConditions probe = buildConditions(ctx, o);
         probe.setLaunchRodLength(PROBE_ROD_M);
         probe.setMaxSimulationTime(Math.min(probe.getMaxSimulationTime(), PROBE_MAX_TIME_S));
-        RailSpeedProbe listener = new RailSpeedProbe(minSpeed, JsonLite.bool(o, "guideAwareRodClearance", false));
+        RailSpeedProbe listener = new RailSpeedProbe(minSpeed, JsonLite.bool(o, "guideAwareRodClearance", false),
+                railLauncher(o));
         probe.getSimulationListenerList().add(listener);
         probe.getSimulationListenerList().add(coastProbe);
         new BasicEventSimulationEngine().simulate(probe);

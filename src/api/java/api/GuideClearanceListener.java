@@ -19,6 +19,13 @@ final class GuideClearanceListener extends AbstractSimulationListener {
 
 	private double effectiveLength = Double.NaN;
 
+	/** The simulation's launcher: a rail guides by its buttons, a rod by its lugs, each falling back to the other. */
+	private final boolean rail;
+
+	GuideClearanceListener(boolean rail) {
+		this.rail = rail;
+	}
+
 	private CoordinateIF origin = null;
 
 	// So touching the status does not raise Warning.LISTENERS_AFFECTED.
@@ -33,7 +40,8 @@ final class GuideClearanceListener extends AbstractSimulationListener {
 		origin = status.getRocketPosition();
 		effectiveLength = effectiveRodLength(
 				status.getConfiguration(),
-				status.getSimulationConditions().getLaunchRodLength());
+				status.getSimulationConditions().getLaunchRodLength(),
+				rail);
 	}
 
 	@Override
@@ -97,10 +105,19 @@ final class GuideClearanceListener extends AbstractSimulationListener {
 		return g;
 	}
 
-	static double effectiveRodLength(FlightConfiguration configuration, double rodLength) {
+	static double effectiveRodLength(FlightConfiguration configuration, double rodLength, boolean rail) {
 		Guides g = survey(configuration);
 		double lugLength = Double.isNaN(g.lugX) ? Double.NaN : travel(rodLength, g.maxX, g.lugX);
 		double buttonLength = Double.isNaN(g.buttonX) ? Double.NaN : travel(rodLength, g.maxX, g.buttonX);
+
+		// The launcher's own guide when the design has one: buttons ride a rail, lugs a rod.
+		if (rail && g.hasButtons) {
+			return Double.isNaN(buttonLength) ? 0 : buttonLength;
+		}
+		if (!rail && !Double.isNaN(lugLength)) {
+			return lugLength;
+		}
+		// Otherwise whichever guide the design has leaves first.
 
 		if (!Double.isNaN(lugLength) && !Double.isNaN(buttonLength)) {
 			return Math.min(lugLength, buttonLength);
@@ -117,12 +134,18 @@ final class GuideClearanceListener extends AbstractSimulationListener {
 	/**
 	 * How much rod lies past the last guide when it leaves: what a guided travel adds to make a rod length.
 	 * Takes no rod, so it is not clamped by a short one. 0 with no guide at all; NaN when buttons stand in no
-	 * two-station line, which no rod guides. For any rod, effectiveRodLength is max(0, rod - this).
+	 * two-station line, which no rod guides. For any rod, effectiveRodLength is max(0, rod - this), on the same launcher.
 	 */
-	static double guideOffset(FlightConfiguration configuration) {
+	static double guideOffset(FlightConfiguration configuration, boolean rail) {
 		Guides g = survey(configuration);
 		double lug = Double.isNaN(g.lugX) ? Double.NaN : overhang(g.maxX, g.lugX);
 		double button = Double.isNaN(g.buttonX) ? Double.NaN : overhang(g.maxX, g.buttonX);
+		if (rail && g.hasButtons) {
+			return button;
+		}
+		if (!rail && !Double.isNaN(lug)) {
+			return lug;
+		}
 		if (!Double.isNaN(lug) && !Double.isNaN(button)) {
 			return Math.max(lug, button);
 		}
