@@ -1,5 +1,5 @@
 // Usage: npm run openrocket:build. Builds desktop OpenRocket, unmodified, at the commit the engine is extracted from
-// (extract/UPSTREAM), into .openrocket-build. The web app's desktop file checks and catalog syncs run against it.
+// (extract/UPSTREAM), into .openrocket-build. A host's desktop file checks and catalog syncs run against it.
 // `-- --write-verification` records the build's dependencies into the committed verification file instead of
 // checking them against it: run it when the pin in extract/UPSTREAM moves, and review the change.
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ import { withPinnedDistribution } from './gradle-pins.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const BUILD = join(HERE, '.openrocket-build');
-// Read by the web app's scripts (web/scripts/lib/openrocketJava.mjs), which hold the same path.
+// A host's tooling reads this path, so it must stay stable.
 const CLASSPATH_FILE = 'build/classpath.txt';
 // Upstream's Maven and plugin artifacts, by SHA-256: upstream commits no verification file of its own.
 const VERIFICATION = join(HERE, 'extract', 'upstream-verification-metadata.xml');

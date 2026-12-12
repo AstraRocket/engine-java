@@ -1,37 +1,39 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { webRoot } from './web-root.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
-const VENDORED = [
-  'src/engine/vendor/openrocket-engine.mjs',
-  'public/engine/openrocket-engine.wasm',
-  'public/engine/openrocket-engine.wasm-runtime.js',
-];
+const DIST = ['openrocket-engine.mjs', 'openrocket-engine.wasm', 'openrocket-engine.wasm-runtime.js'];
 
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit' }).status === 0;
 const node = (...args) => run(process.execPath, args);
 
-const hashes = () =>
-  VENDORED.map((f) =>
-    createHash('sha256')
-      .update(readFileSync(join(webRoot(), f)))
-      .digest('hex'),
-  );
+const distPath = (f) => join(ROOT, 'dist', f);
+const hashes = () => DIST.map((f) => createHash('sha256').update(readFileSync(distPath(f))).digest('hex'));
 
-// Taken before any step runs: `parity` builds and vendors first, so a hash taken later compares a build with a build.
-const AS_FOUND = hashes();
+// Taken before any step runs: `parity` builds into dist/ first, so a hash taken later compares a build with itself.
+// With no complete dist/ there is nothing to compare; build one so every later step has an engine to read.
+let AS_FOUND = null;
+if (DIST.every((f) => existsSync(distPath(f)))) {
+  AS_FOUND = hashes();
+} else {
+  console.log('audit: dist/ has no complete build; building one first.');
+  if (!node('build-engine.mjs')) process.exit(1);
+}
 
 function rebuildMatches() {
+  if (!AS_FOUND) {
+    console.log('dist/ was empty when the audit started, so there is no earlier build to compare with.');
+    return true;
+  }
   if (!node('build-engine.mjs')) return false;
   const after = hashes();
-  const changed = VENDORED.filter((_, i) => AS_FOUND[i] !== after[i]);
-  for (const f of changed) console.error(`rebuilt differently from the vendored copy the audit started with: ${f}`);
+  const changed = DIST.filter((_, i) => AS_FOUND[i] !== after[i]);
+  for (const f of changed) console.error(`rebuilt differently from the dist/ the audit started with: ${f}`);
   if (changed.length) {
-    console.error('The vendored engine is not a build of this source. The rebuilt files are now in place; keep them.');
+    console.error('The dist/ the audit started with is not a build of this source. The rebuilt files are now in place.');
   }
   return changed.length === 0;
 }
@@ -62,7 +64,7 @@ function datesMatch() {
 
 const STEPS = [
   ['parity', () => node('test/parity/parity.mjs', '--expect-lines', '409')],
-  ['committed', rebuildMatches],
+  ['reproducible', rebuildMatches],
   ['extract', () => node('extract/extract.mjs', '--check')],
   ['date', datesMatch],
   [

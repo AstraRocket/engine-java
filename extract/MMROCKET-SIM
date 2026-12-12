@@ -18,7 +18,7 @@
 # and what was skipped.
 #
 # The CARVE-IN commit is not recorded and cannot be recovered: the extensions
-# were brought over around 2026-08-22 (the timestamps in docs/rasaero/diffs/)
+# were brought over around 2026-08-22 (the timestamps in the host's RASAero diffs)
 # from a checkout nobody wrote down. This file starts the record from the first
 # review that did.
 #
@@ -33,7 +33,7 @@
 # pressure-thrust half for our drag half to disagree with, and expose
 # nozzleExitDiameter in no UI; and their turbulence-seed documentation fix,
 # whose analogue here ("auto" quietly meaning the constant 42) was already
-# found and fixed in web/src/services/simulations.ts.
+# found and fixed in the host's simulation service.
 #
 # 2026-09-27: reviewed 76d8035 (v0.142, 2026-09-24), diffing from 4a9b8f7, the
 # previous reviewed point. 439 commits and 440 files, of which 17 files and 11
@@ -99,7 +99,7 @@
 # the 2026-10-07 pin bump. Their consistent CP above 20 degrees angle of attack
 # is their own ruling, not upstream's, and is not taken.
 #
-# APP-SIDE, FOUND IN THEIR COMMITS AND FIXED HERE: a tube coupler's inner parts
+# HOST-SIDE, FOUND IN THEIR COMMITS AND FIXED HERE: a tube coupler's inner parts
 # in a `.rkt` export; recovery devices that open within 0.2 s counted as one
 # descent step; a deployment after landing ignored by the descent readout;
 # desktop's display names for simulation extensions.
@@ -127,7 +127,7 @@
 # ActiveLengthListener series and their Kbf/Supersonic aero entries are their
 # own features.
 #
-# APP-SIDE, FOUND IN THEIR COMMITS AND DONE HERE: the mount's own ignition
+# HOST-SIDE, FOUND IN THEIR COMMITS AND DONE HERE: the mount's own ignition
 # (desktop's `getDefaultMotorConfig()`, the bare `<motormount>` tags) kept on
 # the mount and round-tripped, with desktop's ignition scope and Reset
 # ignition. Tab slots on the fin marking guide, after their tube wraps; their
@@ -140,7 +140,7 @@
 # 2026-10-22: reviewed 362b6c04 through 9979e545 (v0.192 plus 6 commits,
 # 2026-10-22). Through 5d354f96 the engine-java diff is line endings only.
 #
-# APP-SIDE, FOUND IN THEIR COMMITS AND DONE HERE: document materials, as
+# HOST-SIDE, FOUND IN THEIR COMMITS AND DONE HERE: document materials, as
 # `<docmaterials>` read/write, the "In this design" picker group and the
 # add-to-database checkbox.
 #
@@ -170,11 +170,11 @@
 # readFileSync's options. No test here has that pattern; we are on 24.x.
 #
 # THEIR AUDIT.md (packages/app), CHECKED HERE AND ALREADY COVERED: the .ork
-# zip bomb (importUnpack.ts inflates with byte, member and stall caps), XML
-# nesting depth (importLimits.ts MAX_NESTING_DEPTH), raw `configid` on save
-# (escaped in exportMotorConfigs.ts and exportParts.ts), CSV formula injection
-# (exports/csvCell.ts), and prototype-key lookups (importReaders.ts,
-# rktImport.ts and docMaterials.ts test own keys; there is no RASAero import).
+# zip bomb (the host's .ork unpacking inflates with byte, member and stall caps),
+# XML nesting depth (the host's import limits cap it), raw `configid` on save
+# (escaped in the host's motor configuration and parts exports), CSV formula
+# injection (the host's CSV cell escaping), and prototype-key lookups (the host's
+# .ork, .rkt and document-material readers test own keys; there is no RASAero import).
 #
 # OPEN: the SEMROC BTC-20BB [R] mass; our semroc.orc still has 0.21 oz.
 #
@@ -186,9 +186,9 @@
 # lock (a flight killed at the CPU limit never settled the queue, so the next
 # request in that isolate hung), an optional lower inflate cap threaded through
 # their .ork/.rkt readers with a distinct too-large error, a 0.05 s minimum
-# time step for API flights, an 8 MiB body cap, and cpu_ms raised to 300 s. This
-# app has no headless entry point and no kernel lock, and its inflate caps are
-# in importLimits.ts and importUnpack.ts.
+# time step for API flights, an 8 MiB body cap, and cpu_ms raised to 300 s. The
+# host has no headless entry point and no kernel lock, and its inflate caps are
+# in its import limits and .ork unpacking.
 #
 # OPEN: the SEMROC BTC-20BB [R] mass; our semroc.orc still has 0.21 oz.
 #
@@ -196,19 +196,19 @@
 # commits, 677 files. No engine-java file changed.
 #
 # TAKEN, SCRIPT SIDE: thrustcurve.org now sits behind Cloudflare with a global
-# limit of 3 requests per 10 s (their 9b06c6bd). sync-motors.mjs paces its
+# limit of 3 requests per 10 s (their 9b06c6bd). The host's motor sync paces its
 # requests 5 s apart, timed from each answer, and names a Cloudflare challenge
 # instead of reporting a bare 403.
 #
-# APP-SIDE, FOUND IN THEIR COMMITS AND FIXED HERE: a RockSim centering ring
+# HOST-SIDE, FOUND IN THEIR COMMITS AND FIXED HERE: a RockSim centering ring
 # with ID 0 left automatic, as desktop's setInnerRadius(0) on a new ring leaves
 # it; a surface or line density of 0 kept on .ork and .rkt import; a thrust over
 # ThrustCurveMotor.MAX_THRUST refused at .eng/.rse import; a .eng weight whose
 # grams overflow refused; an undeclared file that is not UTF-8 read as
 # windows-1252; undo and redo by key position on non-Latin layouts.
 #
-# ALREADY COVERED: their .eng sort before the zero-tail trim (sortLists in
-# curveFinalize.ts); hex and octal typed into fields (ours are type="number");
+# ALREADY COVERED: their .eng sort before the zero-tail trim (the host's
+# thrust-curve finalizing sorts first); hex and octal typed into fields (ours are type="number");
 # the aft-view lug radius; prototype-key ids (ours are minted, never read).
 #
 # NOT TAKEN: .txt RockSim motor files (desktop loads .eng and .rse only); their
@@ -222,7 +222,7 @@
 # commits, 216 files. The only engine-java change is a `--source` argument
 # check in their carve script.
 #
-# APP-SIDE, FOUND IN THEIR COMMITS AND FIXED HERE: an unreadable deployment,
+# HOST-SIDE, FOUND IN THEIR COMMITS AND FIXED HERE: an unreadable deployment,
 # separation or ignition number keeps the earlier value (desktop's parseDouble
 # NaN); fin tab positions replayed in file order through `setTabOffsetMethod`,
 # with desktop's case-sensitive method names; a non-bulk fillet material
@@ -232,7 +232,7 @@
 # NOT TAKEN: their rising RSE per-point mass fallback and stored-motor repair
 # (desktop flies the stated masses); RockSim configurations split by burnout
 # time (desktop imports no RockSim simulations); recovery sizing advice,
-# fabrication exports and RASAero changes (features this app does not have);
+# fabrication exports and RASAero changes (features the host does not have);
 # a caution on unknown RockSim shape codes (desktop substitutes silently, as
 # we do).
 #
@@ -242,9 +242,9 @@
 # tooling through 2026-11-13), in two pulls: 78ac8bf1 and 779a4342. No
 # engine-java source changed, only their carve and build scripts.
 #
-# APP-SIDE, FOUND IN THEIR COMMITS AND DONE HERE: a caution when a ring's
+# HOST-SIDE, FOUND IN THEIR COMMITS AND DONE HERE: a caution when a ring's
 # hand-set bore is smaller than an inner tube through it, in the ring's editor,
-# the PDF design report and the DXF label (discGeometry.ts `ringBoreNeedIn`).
+# the PDF design report and the DXF label (the host's disc geometry).
 # Ours warns on any shortfall, with an off-axis tube counting its offset; theirs
 # is scoped to their coupler-held tubes within a 0.25 mm tolerance.
 #
@@ -252,12 +252,12 @@
 # here. The bridge's 1e6 MAX_MAGNITUDE already bounds every component number
 # (masses, densities, cluster scale), so the gaps were motors and freeform
 # points. A motor over 1000 m or 10^15 kg is refused at import and at install
-# (motorStore.ts `motorHeaderProblem`, 'oversize'), not reduced, as theirs. A
+# (the host's motor store, 'oversize'), not reduced, as theirs. A
 # freeform point past MAX_MAGNITUDE is refused by the bridge (ComponentFactory),
 # since the kernel snaps only past +2.5 m. Crafted files only.
 #
-# ALREADY COVERED: embedded motors refused one by one (loadOrk.ts reads each
-# embedded .rse on its own); angle displays following the Angle unit.
+# ALREADY COVERED: embedded motors refused one by one (the host's .ork import
+# reads each embedded .rse on its own); angle displays following the Angle unit.
 #
 # NOT APPLICABLE: RockSim motor evidence across simulations (desktop imports
 # no RockSim simulations); .CDX1 recovery read notes (we only export RASAero);
@@ -269,26 +269,25 @@
 # v0.201 of 2026-11-15). No engine-java file changed; every change is under
 # their packages/app.
 #
-# APP-SIDE, DONE HERE: loading the picked motor into the other mounts of the
+# HOST-SIDE, DONE HERE: loading the picked motor into the other mounts of the
 # same stage where it fits, offered and never applied by itself, with one Undo
-# (their otherMountLoad.ts; ours is services/flight/otherMounts.ts and
-# components/config/OtherMountsOffer.tsx). Each mount keeps its ignition; a
+# (their otherMountLoad.ts; ours is the host's other-mounts offer). Each mount keeps its ignition; a
 # plugged mount stays plugged. Their per-mount delay matching is not taken: our
-# MotorSpec carries the picked delay, so the pick's delay is copied.
+# motor choice carries the picked delay, so the pick's delay is copied.
 #
 # NOT TAKEN: their unbalanced-thrust warning (asymmetricThrust.ts). OpenRocket
 # core flies all thrust on the centerline and has no thrust moment, so this is
 # advice the kernel cannot back.
 #
 # NOT APPLICABLE: everything batch simulate (matching mounts, mixed batches on
-# rings of separate tubes, batch row loadouts, the two new export columns); this
-# app has no batch simulate. Their fit-length tolerance made consistent: ours is
-# already one check (motorPicker.ts `motorFitsMount`). Their motor data refresh
+# rings of separate tubes, batch row loadouts, the two new export columns); the
+# host has no batch simulate. Their fit-length tolerance made consistent: ours is
+# already one check (the host's motor picker fit rule). Their motor data refresh
 # of 2026-11-09 added and changed no motor.
 #
 # CLOSED: the SEMROC BTC-20BB [R] mass. openrocket-database's semroc.orc gives
-# 0.82 oz, our pinned copy carries it, and components.generated.json (regenerated
-# 2026-11-09) ships 0.02325 kg. The "still 0.21 oz" above was carried forward
+# 0.82 oz, our pinned copy carries it, and the host's generated parts catalog
+# (regenerated 2026-11-09) ships 0.02325 kg. The "still 0.21 oz" above was carried forward
 # without being re-read; 0.21 oz is the neighboring part it was cloned from. A
 # saved design keeps its stored mass until the part is picked again, as desktop.
 #
@@ -300,26 +299,26 @@
 # NO ENGINE CHANGE NEEDED: their only engine-java change records a signed
 # corrective moment coefficient (Ccm) and a normal-force slope (CNα) as flight
 # data, their partial port of OpenRocket PR #3002. Our pin carries all of #3002
-# (Ccm, damping ratio, the damping moments, ωn), and flightColumns.ts already
-# offers ωn, Ccm and CNα as chart series.
+# (Ccm, damping ratio, the damping moments, ωn), and the host's flight columns
+# already offer ωn, Ccm and CNα as chart series.
 #
 # TAKEN, CATALOG: the paper streamer and TAC parachute densities (their v0.208).
 # OpenRocket's fliskits-legacy.orc gives Paper 90 kg/m², so FlisKits STC-2-36,
 # STD-440 and STD-660 weighed kilograms here too (an STD-660 about 20.9 kg); our
 # SEMROC streamers carry 0.08 and were never affected. Six Giant Leap TAC chutes
 # carried 0.00006685 kg/m², with a stated mass, so no flight moved. All nine are
-# corrected by scripts/lib/presetCorrections.mjs, which sync-preset-digests
-# applies and which refuses to run once the source stops holding the old value.
+# corrected by the host's catalog preset corrections, which its catalog sync
+# applies and which refuse to run once the source stops holding the old value.
 #
-# TAKEN, APP-SIDE: their recovery density screen, as a design warning
-# (services/design/recoveryDensity.ts, in DesignWarnings.tsx), with their ranges:
+# TAKEN, HOST-SIDE: their recovery density screen, as a design warning
+# (in the host's design warnings), with their ranges:
 # fabric 0.005 to 1 kg/m², line 0.00001 to 1 kg/m. Theirs is in a pre-flight
 # check; ours lists it with the kernel's design warnings. A density of exactly 0
 # is not flagged: desktop flies it as weightless and 33 catalog chutes carry it.
 #
-# ALREADY COVERED: <maxtime> read from and written to .ork (simulationTags.ts;
-# our limit stops at 2,400 s, theirs 14,400 s); RASAero finish mapping, Optimum
-# to Sheet Metal and Polished to Polished (rasaero/surface.ts).
+# ALREADY COVERED: <maxtime> read from and written to .ork (the host's .ork
+# simulation tags; our limit stops at 2,400 s, theirs 14,400 s); RASAero finish mapping, Optimum
+# to Sheet Metal and Polished to Polished (the host's RASAero export).
 #
 # NOT APPLICABLE: RockSim staging timed from separation, and their RockSim
 # recovery-mass Caution on multi-canopy pins (our .rkt import reads no motors or
@@ -341,11 +340,11 @@
 # BMS.ORC diameters are inches labeled mm (an NB80-4 was 2.558 mm across), and
 # the Quest 10100 and 10104 couplers' one-ounce placeholder mass, which folded
 # into densities of about 9,000 kg/m³. Both are in
-# scripts/lib/presetCorrections.mjs; the couplers now take desktop's Kraft
+# the host's catalog preset corrections; the couplers now take desktop's Kraft
 # phenolic density, 958.7 kg/m³ (about 2.9 g and 3.3 g).
 #
 # TAKEN, EXPORT: RASAero ignores an ignition delay on the launch stage, so the
-# .CDX1 export writes 0 s there and says so (rasaero/simulation.ts).
+# .CDX1 export writes 0 s there and says so (the host's RASAero export).
 #
 # ALREADY COVERED OR NOT AFFECTED: their unweighed plastic chutes (ours carry
 # the source's 0.015 kg/m² polyethylene), the TBD123 streamer, lug and button
@@ -355,13 +354,13 @@
 # RockSim staging and serial numbers (our .rkt import reads no motors), .CDX1
 # import, recovery advice, G35 printed delays, their spreadsheet columns.
 #
-# TAKEN, APP-SIDE: the roll rate over pitch frequency chart (|dΦ| / ωn, with
+# TAKEN, HOST-SIDE: the roll rate over pitch frequency chart (|dΦ| / ωn, with
 # a band from 0.85 to 1.15 and a footer naming the crossings of 1 and the time
-# in the band; flightEvents.ts `rollPitchRatio` and `resonanceFigures`), and
+# in the band; the host's flight events), and
 # their width fit Caution as a standing design warning across every
-# configuration, by the picker's own `motorFitsMount` rule
-# (services/design/motorWidth.ts). A file's too-wide motor was already an
-# import note (loadOrk.ts `checkFit`); the warning now stays while it is loaded.
+# configuration, by the picker's own fit rule
+# (the host's motor width warning). A file's too-wide motor was already an
+# import note (the host's .ork import fit check); the warning now stays while it is loaded.
 #
 # NOT TAKEN: their length fit Caution (a motor may stand proud of its mount and
 # still be built; the import note already covers a file's long motor), and save
@@ -373,19 +372,19 @@
 # check-upstream and catalogue-freshness scripts moved.
 #
 # ALREADY COVERED: OpenRocket 26.11's "auto" shroud-line and shock cord lengths
-# (importReaders.ts `readAutoValue`, kept as auto, not fixed at import as
+# (the host's .ork readers, kept as auto, not fixed at import as
 # theirs). An unreadable stored design, or one whose tree will not migrate, is
-# never overwritten: readEntry throws `unreadable-design` and the store detaches
+# never overwritten: the host's library store refuses to read it and detaches
 # before the default rocket can autosave, and New writes a new library entry
 # rather than replacing a single slot as theirs does.
 #
 # NOT AFFECTED: their Save .ork writing a lug or rail button at 300 degrees.
-# Here the editor bounds those angles to -180 to 180 (fieldRange.ts), the
-# kernel clamps them as desktop does, .ork import clamps (importTags.ts
-# `readAngleAroundBody`) and .rkt import wraps, so the tree never holds an
+# Here the editor bounds those angles to -180 to 180 (the host's field ranges),
+# the kernel clamps them as desktop does, .ork import clamps (the host's .ork
+# tag reader) and .rkt import wraps, so the tree never holds an
 # angle past 180. Their failed "Keep this tab's design" keeping its overwrite
 # permission: our cross-tab conflict has no keep-mine override to leak; a
-# conflicted save refuses until the design is reopened (workspaceStore.ts).
+# conflicted save refuses until the design is reopened (the host's workspace store).
 #
 # NOT APPLICABLE: pass/fail checks on a flight that stopped early, the
 # strap-on lone-burn warning (their unbalanced-thrust warning, not taken on
@@ -397,17 +396,17 @@
 # NOT TAKEN: opened files whose save name follows a rocket rename (their own
 # UI, as save names were on 2026-11-21).
 #
-# TAKEN, APP-SIDE, MISSED ON 2026-11-21: their v0.211 rule that an update
+# TAKEN, HOST-SIDE, MISSED ON 2026-11-21: their v0.211 rule that an update
 # another tab applies does not reload a tab with work in it. vite-plugin-pwa's
 # prompt mode calls onNeedReload in every tab the waiting worker was offered
 # to, so one tab's Reload, or the 30 s hidden-tab apply, reloaded the others
-# with no check. UpdateToast.tsx now reloads on a takeover only the tab that
-# applied it or one where `reloadLosesWork` (state/workInProgress.ts) is false:
+# with no check. The host's update banner now reloads on a takeover only the tab
+# that applied it or one where the host's work-in-progress check finds nothing:
 # no job or dialog, no undo history, nothing unstored, no failing save. A held
 # tab keeps a Reload banner and reloads itself once hidden with nothing to
 # lose. Their v0.209 "Downloading / ready" header button and v0.212 offline
 # repair paths are their own UI; our banner already waits for the download
-# (`waitingIsNewer`) and never reloads the visible tab that applied it unasked.
+# and never reloads the visible tab that applied it unasked.
 #
 # 2026-11-26: reviewed 355b55e4 (v0.220, 2026-11-26), diffing from 6d11fc23
 # (v0.217). Four engine-java files: their KD1 determinism patch
@@ -428,7 +427,7 @@
 # reads each set's RadialAngle as given and never turns one, and we have no
 # auto-align. Deploy events written with capitals ("Apogee",
 # "LOWERSTAGESEPARATION"): our .ork import already folds case and underscores
-# (importTags.ts `enumToken`).
+# (the host's .ork tag reader).
 #
 # NOT APPLICABLE: Batch "Skip mirror arrangements" and its refusal reasons, the
 # Batch delay-search count, the compact phone summary, the Dark / Light /
@@ -472,22 +471,22 @@
 # TAKEN, EXPORT: a .CDX1 export no longer names a motor the build skips (no
 # usable curve, as an unmatched .ork motor is kept): the launch weight leaves
 # it out, and a named engine's mass counts as part of that weight. It is
-# dropped with `exportRasaeroUnbuiltMotor` (rasaeroExport.ts `builtMotors`).
+# dropped with an export note (the host's RASAero export).
 #
 # TAKEN, IMPORT: an .ork digest settles a tie between same-name catalog motors
-# (motorDb.ts `matchCatalogMotor`), as desktop's findMotors ranks digest and
+# (the host's motor database), as desktop's findMotors ranks digest and
 # name matches ahead of name alone. Our catalog keeps one curve per motor, so a
 # digest still cannot choose among one motor's curve files.
 #
 # ALREADY COVERED: repeated centering rings and bulkheads (J5-S3). .ork import
-# reads their `instancecount` and `instanceseparation` (importReaders.ts
-# `readInstances`), and the bridge applies line instances to every
+# reads their `instancecount` and `instanceseparation` (the host's .ork
+# readers), and the bridge applies line instances to every
 # LineInstanceable that is not RingInstanceable, rings included. The exact
 # name ahead of AeroTech's HP- name: our tiers match designation, then code,
 # then normalized, so `I65W` never reaches `HP-I65W`. No `<type>` is written
 # on .ork save, so an imported reload is never marked single-use. RockSim pod
 # children's angles about the airframe (their stated open limit) are written
-# and read here already (rktExport.ts `withPodAngle`).
+# and read here already (the host's .rkt export).
 #
 # NOT AFFECTED: their .rkt lug angle past 180. Our tree bounds it; a pod
 # child's summed angle can pass 180, but desktop's RockSim reader parses
@@ -508,7 +507,7 @@
 # only their own bridge (OrkEngine.java, ComponentFactory.java) moved.
 #
 # TAKEN, IMPORT: a RockSim structural part whose material is a surface or line
-# density flies at a converted bulk density (rktImport.ts `bulkFromStated`).
+# density flies at a converted bulk density (the host's .rkt import).
 # Desktop takes the density unconverted, so a 1.7 mm G10 fin flew at about
 # 3 kg/m³. Surface divides by the part's thickness, wall or ring length; line
 # by the file's cross-section for tubes and rings. Where it cannot convert, the
@@ -518,14 +517,14 @@
 # TAKEN, WARNINGS: a recovery device on the ejection charge, or an Automatic or
 # Ejection charge upper stage, whose every possible charge comes from a plugged
 # motor gets a serious warning when the flight shows it did not fire
-# (pluggedCharges.ts), and the motor card cautions before flying. Their
+# (the host's plugged-charge check), and the motor card cautions before flying. Their
 # "did not open in flight" check for any cause, and the Batch side, are not
 # taken.
 #
-# ALREADY COVERED: motor fit on the measured bore (motorPicker.ts uses the bore
-# unrounded, with the same 1 mm allowance, in the picker and the width
-# warning). Clearing a parachute's Cd drops its catalog link (treeEdit.ts
-# PRESET_SETTERS, as desktop's setters). Pod part angles and fin sets a full
+# ALREADY COVERED: motor fit on the measured bore (the host's motor picker uses
+# the bore unrounded, with the same 1 mm allowance, in the picker and the width
+# warning). Clearing a parachute's Cd drops its catalog link (the host's tree
+# editor, as desktop's setters). Pod part angles and fin sets a full
 # turn apart, as the 2026-12-02 entry says.
 #
 # NOT AFFECTED: the Batch nozzle exit from motors that cannot ignite. This
@@ -535,29 +534,29 @@
 # TAKEN, NOZZLE EXITS: their published AeroTech and Loki nozzle exits
 # (packages/app/src/data/nozzles.json, generated 2026-10-01), 284 of their 291
 # rows matched to our catalog by maker, designation and casing
-# (web/scripts/sync-nozzle-exits.mjs; the 7 others are not in our catalog).
+# (by the host's nozzle-exit sync; the 7 others are not in our catalog).
 # The catalog's exit is per motor, not a stage total, and this engine never
 # reads it, so their unlit-motor Batch fix has nothing to land on here.
 # Their per-row confidence notes and Loki's machined-exit caution are not
 # carried; the field marks a less certain row instead.
 #
 # TAKEN, DXF: a repeated centering ring or bulkhead is labeled "(cut N)" on
-# its DXF outline, as fins already were (web/src/services/exports/
-# dxfExport.ts discPart). We have no paper template to count copies on.
+# its DXF outline, as fins already were (the host's DXF export).
+# We have no paper template to count copies on.
 #
 # TAKEN, SOURCE FILTER: their EX file-type filter, as a Source choice in our
 # motor picker, dashboard and guides (any, catalog, imported, .eng, .rse;
-# motorDb.ts SOURCE_CHOICES). Our imported motors keep their own maker, not
+# the host's motor database). Our imported motors keep their own maker, not
 # EX, and every motor in our imported list came from an .eng or .rse, so
 # there is no "saved design" type. Cleared on import, as theirs is.
 #
 # TAKEN, MOTOR ROOM: their "Room for" estimate, computed and never stored (no
-# Max motor length field): web/src/services/design/motorBlocked.ts motorRoom,
-# on the same obstacles as our blockedMotors warning, so a motor exactly the
+# Max motor length field): the host's motor room estimate, computed
+# on the same obstacles as our blocked-motor warning, so a motor exactly the
 # room long is never flagged. Shown under the mount's Motor fields and used
 # by Fits the mount. Not taken: their skip of a bulkhead flush with the
-# mount's aft end; ours counts one that overlaps the seat, as blockedMotors
-# does, since a solid disc there stops any motor.
+# mount's aft end; ours counts one that overlaps the seat, as the blocked-motor
+# warning does, since a solid disc there stops any motor.
 #
 # NOT APPLICABLE: the RASAero second recovery altitude and rail guide clock
 # angles (no .CDX1 import), Auto delay, export column renames, the roll
@@ -570,22 +569,22 @@
 # TAKEN, EXPORT: a filled body tube in a .rkt save is written with ID 0, as
 # desktop's BodyTube.getInnerRadius gives it; we wrote the stored wall, so it
 # reopened hollow. A wall past the radius no longer writes a negative ID
-# (rktExport.ts writeTubeWall). Their "remains editable as filled" is not
+# (the host's .rkt export). Their "remains editable as filled" is not
 # taken: we read ID 0 as desktop does, a wall equal to the radius, which
 # flies the same.
 #
 # TAKEN, EXPORT: the aero table CSV keeps a part's heading distinct from the
-# fixed columns and from an earlier numbered heading (csvExport.ts
-# aeroTableCsv), their "drag CSV keeps colliding headings distinct".
+# fixed columns and from an earlier numbered heading (the host's CSV
+# export), their "drag CSV keeps colliding headings distinct".
 #
 # TAKEN, IMPORT: a repeated .ork number tag takes its last readable copy, as
-# desktop's handlers apply each one in file order (importTags.ts numTag,
-# which every number read in a part, configuration and launch site goes
+# desktop's handlers apply each one in file order (the host's .ork number
+# tag reader, which every number read in a part, configuration and launch site goes
 # through). Desktop never writes duplicates; hand-edited files only. Not
 # taken: the average wind element still wins over the legacy windaverage
 # tags whatever their order.
 #
-# ALREADY COVERED OR NOT AFFECTED: the 1 s time step cap (SIM_BOUNDS.timeStep);
+# ALREADY COVERED OR NOT AFFECTED: the 1 s time step cap (the host's simulation bounds);
 # the .eng final zero sample and negative delays (we follow desktop's
 # finalizeThrustCurve and its dash-split delays); the too-wide caution on the
 # real casing (ours is the catalog diameter, by the same 1 mm rule); MSL wind
@@ -607,7 +606,7 @@
 # TAKEN, NOZZLES (caf04572): Loki's Reload Kits list names the nozzle for
 # I110-LW (#16), J474-CT (#28), I426LB (#22) and K627LR (#25), which had the
 # 38 mm case defaults; L1040LR drops to low confidence. Re-synced with
-# `npm run sync:nozzle-exits`: two exits move (I110-LW 19.812 to 16.002 mm,
+# the host's nozzle-exit sync: two exits move (I110-LW 19.812 to 16.002 mm,
 # J474-CT 19.812 to 22.86 mm), the other two change part and confidence only.
 #
 # TAKEN, RAIL NEEDED (87a1e55e): a speed reached over guide travel already
@@ -620,8 +619,8 @@
 # figure, so parity is untouched. Their saved-run profile flag has no analogue:
 # we keep no rail profile, only the answer.
 #
-# TAKEN, MOTOR ROOM (motorRoom.ts): the case that overhangs the mount is
-# checked against what is around it. motorBlocked.ts read a narrowing shell and
+# TAKEN, MOTOR ROOM: the case that overhangs the mount is
+# checked against what is around it. The host's blocked-motor check read a narrowing shell and
 # a shoulder only ahead of the mount; both now also count behind the mount's
 # aft end when the case reaches there (a tail cone narrowing below the case, a
 # capped shoulder). Not taken: their filled-tube and taper-ahead checks, which
@@ -629,31 +628,31 @@
 # no rail interference check).
 #
 # NOT APPLICABLE: their /describe and /nozzles API, catalog publishing with
-# nozzle rows (ours comes from ThrustCurve; see TODO.md), RockSim staging after
+# nozzle rows (ours comes from ThrustCurve; see the host's to-do list), RockSim staging after
 # a motor answer, clock angle fallbacks, fin tab and shoulder fitting, fin
 # alignment, Scale bore checks, print planning, recovery sizing, the 0.01 s
 # time step floor, preferences across tabs, offline updates and their .rkt ring
-# on a clipped flare (our automatic radii are desktop's, in autoRadius.ts).
+# on a clipped flare (our automatic radii are desktop's).
 #
 # 2026-12-08: reviewed ca9c8c1a through 4fa8ede4 (v0.230 and one commit after
 # it, 2026-12-08), 54 commits, 344 files, by git diff. No engine-java file
 # changed. Nothing taken.
 #
 # NOZZLES (899d30d5, 98982bb7): sources only, no exit moved. Re-synced with
-# `npm run sync:nozzle-exits`; nozzleExits.generated.json is unchanged.
+# the host's nozzle-exit sync; its generated nozzle-exit table is unchanged.
 #
 # ALREADY COVERED: the motor-fit caution reading exposed overhang at the loaded
-# case diameter (motorRoom.ts measureMotorRoom): blockedMotors already checks
+# case diameter (the host's motor room estimate): the blocked-motor warning already checks
 # every loaded motor at its own diameter, and our room estimate uses the bore,
 # as theirs now does; their shoulder and plate-straddling-the-rim checks match
-# shoulderObstacles and crosses. Their .eng change that any 7+ field line ends
-# the previous block is our rule already (engParser.ts, as desktop); manual
-# .rse masses checked only on the points kept after repair is ours too
-# (rseParser.ts reads them from the finalized curve).
+# the host's shoulder and rim checks. Their .eng change that any 7+ field line ends
+# the previous block is our rule already (the host's .eng parser, as desktop);
+# manual .rse masses checked only on the points kept after repair is ours too
+# (the host's .rse parser reads them from the finalized curve).
 #
 # NOT TAKEN, WEATHER DATE: their default weather date and "today" are now in
 # the site's time zone, from an Open-Meteo metadata request. We keep the
-# browser's zone (WeatherDialog forecastStart, localToday); decided 2026-12-08.
+# browser's zone (the host's weather dialog); decided 2026-12-08.
 #
 # NOT APPLICABLE: their .eng import continuing past a bad header (desktop
 # refuses the file, as we do), .rse exit diameters and late-start repair (we

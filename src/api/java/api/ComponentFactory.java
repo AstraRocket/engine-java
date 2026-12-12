@@ -56,7 +56,7 @@ import static api.JsonLite.str;
 /** All SI, radians. */
 final class ComponentFactory {
 
-    // Mirrors web/src/tree/nodeProps.ts MAX_INSTANCE_COUNT; enforced here because orkImport.ts writes raw values.
+    // The same cap a host's editor applies; enforced here because a host may pass any imported value.
     static final int MAX_INSTANCE_COUNT = 64;
 
     static final int MAX_FIN_COUNT = 8;
@@ -107,7 +107,7 @@ final class ComponentFactory {
         return v;
     }
 
-    // Mirror web/src/services/files/ork/importLimits.ts. The kernel's build grows with the square of the part count.
+    // The same limits a host's importer applies. The kernel's build grows with the square of the part count.
     static final int MAX_COMPONENTS = 1000;
     // Each count is capped alone, but nesting multiplies them: three pod sets of 64 are 262,144 parts.
     static final int MAX_TOTAL_INSTANCES = 20000;

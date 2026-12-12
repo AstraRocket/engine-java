@@ -1,7 +1,7 @@
 # reference: differential gate against PRISTINE upstream OpenRocket
 
 Flies fixtures on **both** engines and compares: the engine we ship
-(`web/src/engine/vendor/openrocket-engine.mjs`) against **unmodified** upstream
+(`dist/openrocket-engine.mjs`, built by `node build-engine.mjs`) against **unmodified** upstream
 `core`, compiled here from the commit `extract/UPSTREAM` pins.
 
 ```
@@ -92,7 +92,7 @@ Every component that can appear as an event **source** also needs a `name`, and
 component falls back to its type's default name, and the two sides render that
 differently **on purpose**: upstream translates it (`Inner Tube`) while the
 shipped engine installs a bare `DebugTranslator` so the kernel emits stable
-machine keys (`[InnerTube.InnerTube]`) for `web/src/services/warningText.ts` to
+machine keys (`[InnerTube.InnerTube]`) for a host to
 localize: see the do-not-fix note on `getTranslator` in
 `src/shims/java/info/openrocket/core/startup/Application.java`. Normalizing the
 two in the comparator would mean silently no longer checking event sources at

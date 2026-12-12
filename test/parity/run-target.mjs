@@ -2,9 +2,8 @@
 // Disposable: on Linux a process that has loaded WASM-GC cannot exit, so this one is SIGKILLed.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TARGET_COMPLETE, writeStdoutSync } from './stdout-sync.mjs';
-import { webRoot } from '../../web-root.mjs';
 
 const target = process.argv[2];
 if (target !== 'js' && target !== 'wasm') {
@@ -12,7 +11,7 @@ if (target !== 'js' && target !== 'wasm') {
   process.exit(2);
 }
 
-const wasmDir = join(webRoot(), 'public', 'engine');
+const distDir = fileURLToPath(new URL('../../dist/', import.meta.url));
 
 // Restored before writeStdoutSync, whose fallback would otherwise feed back into `captured`.
 const realStdoutWrite = process.stdout.write.bind(process.stdout);
@@ -21,14 +20,14 @@ console.log = (msg) => { captured += String(msg) + '\n'; };
 process.stdout.write = (chunk) => { captured += String(chunk); return true; };
 
 if (target === 'wasm') {
-  (0, eval)(readFileSync(join(wasmDir, 'openrocket-engine.wasm-runtime.js'), 'utf8'));
+  (0, eval)(readFileSync(join(distDir, 'openrocket-engine.wasm-runtime.js'), 'utf8'));
 
   // Bytes, not a path: given a path, compileModule() never closes the file handle.
-  const wasmBytes = readFileSync(join(wasmDir, 'openrocket-engine.wasm'));
+  const wasmBytes = readFileSync(join(distDir, 'openrocket-engine.wasm'));
   const teavm = await globalThis.TeaVM.wasmGC.load(wasmBytes);
   teavm.exports.runParity();
 } else {
-  const mod = await import(pathToFileURL(join(webRoot(), 'src', 'engine', 'vendor', 'openrocket-engine.mjs')).href);
+  const mod = await import(pathToFileURL(join(distDir, 'openrocket-engine.mjs')).href);
   mod.runParity();
 }
 

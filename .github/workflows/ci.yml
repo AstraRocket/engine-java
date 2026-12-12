@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [dev, master]
+
+permissions:
+  contents: read
+
+env:
+  # build-engine.mjs and parity.mjs pass --no-daemon to Gradle when CI is set.
+  CI: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    # The TeaVM build of both targets can take several minutes on a clean runner.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # Node's built-in runner, no install: these need neither the JDK nor a build.
+      - name: Tooling tests
+        run: npm test
+
+      # build.gradle pins the toolchain vendor to Adoptium.
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '21.0.12'
+
+      - name: Extraction matches the pinned upstream plus patches
+        run: npm run extract:check
+
+      # The floor checks read the JS engine from dist/.
+      - name: Build the engine into dist/
+        run: node build-engine.mjs
+
+      - name: Aero scorecard floors (classic)
+        run: npm run validate -- --check-floors
+
+      - name: Aero scorecard floors (supersonic)
+        run: npm run validate:supersonic -- --check-floors

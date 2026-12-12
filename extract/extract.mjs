@@ -20,7 +20,6 @@ import process from 'node:process';
 import { LEDGER_RULE, ledgerExplains } from './ledgerQuote.mjs';
 import { declaredPackage, declaredTypeNames, shimChanges } from './shimTrack.mjs';
 import { nextRemovals, REMOVED_LINE } from './removals.mjs';
-import { webRoot } from '../web-root.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const engineRoot = join(here, '..');
@@ -550,74 +549,6 @@ if (!hasBaseline && !bless) {
   console.error('extract:   create it with --bless.');
 }
 
-// Escapes allowed: `"([^"]*)"` would drop `Styrofoam \"Blue foam\" (XPS)` from both sides and still balance.
-const materialsJson = () => join(webRoot(), 'public', 'data', 'materials.generated.json');
-// The optional fourth number is the shear modulus; a call without one means 0.
-const JAVA_MATERIAL = /newMaterial\(Type\.(BULK|SURFACE|LINE),\s*"((?:[^"\\]|\\.)*)",\s*([0-9.eE+-]+)(?:,\s*([0-9.eE+-]+))?/g;
-// Java literals escape non-ASCII ("Cr\u00eape paper") and inner quotes; the JSON does not.
-const unescapeJava = (t) => t
-  .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
-  .replace(/\\(["'\\])/g, '$1');
-const materialKey = (type, name) => JSON.stringify([type.toLowerCase(), name]);
-
-const materialDrift = (() => {
-  const javaPath = join(coreJavaRoot, 'info', 'openrocket', 'core', 'database', 'Databases.java');
-  if (!existsSync(javaPath)) return [`cannot compare: ${javaPath} is missing`];
-  let MATERIALS_JSON;
-  try {
-    MATERIALS_JSON = materialsJson();
-  } catch (e) {
-    return [`cannot compare: ${e.message}`];
-  }
-  if (!existsSync(MATERIALS_JSON)) {
-    return [`cannot compare: ${MATERIALS_JSON} is missing - run web/scripts/sync-materials.mjs`];
-  }
-  const out = [];
-
-  const java = readFileSync(javaPath, 'utf8');
-  const upstream = new Map();
-  for (const m of java.matchAll(JAVA_MATERIAL)) {
-    upstream.set(materialKey(m[1], unescapeJava(m[2])), { density: Number(m[3]), shear: Number(m[4] ?? 0) });
-  }
-  const javaCalls = java.split('newMaterial(Type.').length - 1;
-  if (javaCalls !== upstream.size) {
-    out.push(`parser bug: ${javaCalls} newMaterial calls upstream, ${upstream.size} parsed`);
-  }
-
-  let all;
-  try {
-    all = JSON.parse(readFileSync(MATERIALS_JSON, 'utf8'));
-  } catch (e) {
-    return [`cannot read ${MATERIALS_JSON}: ${e.message}`];
-  }
-  // A row with no `kind` is a hand-edit; treat it as upstream's so the Java must back it.
-  const rows = all.filter((r) => (r.kind ?? 'upstream') === 'upstream');
-  const ours = new Map(rows.map((r) => [materialKey(r.type, r.name), { density: r.density, shear: r.shearModulus ?? 0 }]));
-  if (ours.size !== rows.length) out.push(`the app's list has ${rows.length - ours.size} duplicate material(s)`);
-
-  // App rows may add, not replace: shadowing an upstream name re-weighs every saved design.
-  for (const r of all) {
-    if ((r.kind ?? 'upstream') === 'upstream') continue;
-    if (ours.has(materialKey(r.type, r.name))) out.push(`the app's ${r.name} (${r.type}) shadows an upstream material`);
-  }
-
-  const say = (k) => JSON.parse(k).join(' ');
-  for (const [k, u] of upstream) {
-    const a = ours.get(k);
-    if (!a) out.push(`missing from the app: ${say(k)} (${u.density})`);
-    else if (a.density !== u.density) out.push(`density differs: ${say(k)} - upstream ${u.density}, app ${a.density}`);
-    else if (a.shear !== u.shear) out.push(`shear modulus differs: ${say(k)} - upstream ${u.shear}, app ${a.shear}`);
-  }
-  for (const k of ours.keys()) if (!upstream.has(k)) out.push(`not in upstream: ${say(k)}`);
-  return out;
-})();
-if (materialDrift.length) {
-  console.error(`extract: web/public/data/materials.generated.json differs from upstream in ${materialDrift.length} place(s):`);
-  materialDrift.forEach((d) => console.error(`  ! ${d}`));
-  console.error('extract:   regenerate it with `node web/scripts/sync-materials.mjs`.');
-  console.error("extract:   the app's own materials belong in web/scripts/data/materials.app.json, with their source.");
-}
-
 // A missing baseline counts, so deleting it cannot switch the check off.
 const baselineMissing = hasBaseline ? 0 : 1;
 
@@ -629,15 +560,15 @@ if (leftovers.length) {
 // A bless has just recorded the baseline differences, so they are not its failures; what it cannot record is.
 const recordable = unblessed.length + baselineMissing + shimMoved.length + shimBaselineMissing + fingerprintDrift.length;
 const problems = missing.length + drift.length + stale.length + unpatched.length
-  + leftovers.length + materialDrift.length + hidden.length + shimTwice.length + unexplained.length
+  + leftovers.length + hidden.length + shimTwice.length + unexplained.length
   + (bless ? 0 : recordable);
 if (check) {
   console.log(`extract --check: ${drift.length} extracted file(s) differ from upstream(+patch)${drift.length ? ':' : '.'}`);
   drift.forEach((d) => console.log(`  ~ ${d}`));
   console.log(
     problems
-      ? `extract --check: FAILED (${missing.length} missing, ${drift.length} drifted, ${stale.length} unmanaged, ${unpatched.length} unpatched, ${unblessed.length} unblessed, ${leftovers.length} leftover(s), ${shimMoved.length} shim(s) to review, ${hidden.length} hidden class(es), ${shimTwice.length} shim(s) declared twice, ${fingerprintDrift.length} fingerprint(s), ${unexplained.length} unexplained, ${materialDrift.length} material(s)${baselineMissing ? ', no patch baseline' : ''}${shimBaselineMissing ? ', no shim baseline' : ''})`
-      : 'extract --check: OK - src/java is exactly upstream(+patches), and the material table is upstream\'s.',
+      ? `extract --check: FAILED (${missing.length} missing, ${drift.length} drifted, ${stale.length} unmanaged, ${unpatched.length} unpatched, ${unblessed.length} unblessed, ${leftovers.length} leftover(s), ${shimMoved.length} shim(s) to review, ${hidden.length} hidden class(es), ${shimTwice.length} shim(s) declared twice, ${fingerprintDrift.length} fingerprint(s), ${unexplained.length} unexplained${baselineMissing ? ', no patch baseline' : ''}${shimBaselineMissing ? ', no shim baseline' : ''})`
+      : 'extract --check: OK - src/java is exactly upstream(+patches).',
   );
   process.exit(problems ? 1 : 0);
 }

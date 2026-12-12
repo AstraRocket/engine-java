@@ -1,5 +1,5 @@
 // The OpenRocket physics kernel (the commit pinned in extract/UPSTREAM),
-// compiled by TeaVM into the JS and WASM-GC engines the web app loads.
+// compiled by TeaVM into the JS and WASM-GC engines a host loads.
 plugins {
     id 'java'
     id 'org.teavm' version '0.15.0'   // >= 0.15 REQUIRED: 0.10's JS backend inverts NaN comparisons
@@ -39,7 +39,7 @@ sourceSets {
         java {
             srcDir 'src/java'   // OpenRocket sources (already patched per patches/LEDGER.md)
             srcDir 'src/shims/java'    // replacements for JVM-only surface (e.g. LongUUID)
-            srcDir 'src/api/java'      // @JSExport facade (api.OpenRocketEngine) consumed by web/
+            srcDir 'src/api/java'      // @JSExport facade (api.OpenRocketEngine) a host calls
             srcDir 'src/teavm/java'    // TeaVM compiler plugin: JVM casts, assertions off
         }
         // Registers the plugin with TeaVM (META-INF/services); the JVM never reads it.
@@ -61,7 +61,7 @@ sourceSets {
 
 // The parity scenarios (test/parity/ParityMain.java) compile into EVERY build, and the shipped
 // engine exports them as OpenRocketEngine.runParity(). That is what lets test/parity/parity.mjs
-// run the vendored .mjs and .wasm themselves against the JVM reference: a separate harness build
+// run the built .mjs and .wasm in dist/ themselves against the JVM reference: a separate harness build
 // would have a different entry point and reachable set than the binary users get, and
 // fastGlobalAnalysis links by reachability. The cost is the harness's bytes in the shipped
 // engine (about 2%), never executed by the app.
@@ -71,7 +71,7 @@ sourceSets.main.java.srcDir 'test'
 // inside string literals that ship as constants, and javac otherwise decodes
 // with the platform default, which a `file.encoding` in JAVA_OPTS or GRADLE_OPTS
 // (both forwarded by gradle-exec.mjs) can change. A different decode changes the
-// vendored bytes, and the audit's `committed` step then fails on a binary diff.
+// built bytes, and the audit's `reproducible` step then fails on a binary diff.
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
@@ -106,7 +106,7 @@ java {
         languageVersion = JavaLanguageVersion.of(21)
         // Pin the VENDOR too, not just the language level.
         //
-        // The audit's `committed` step (audit.mjs) rebuilds over the vendored
+        // The audit's `reproducible` step (audit.mjs) rebuilds over the dist/
         // artifacts and fails if a byte changed, so the whole toolchain has to
         // reproduce bytes. With only a language level, any vendor's JDK 21
         // qualifies, and a javac codegen difference shows up as a 2.9 MB

@@ -34,7 +34,7 @@ import info.openrocket.core.rocketcomponent.position.AnglePositionable;
 import info.openrocket.core.rocketcomponent.position.AxialMethod;
 import info.openrocket.core.rocketcomponent.position.RadiusPositionable;
 
-/** Also compiled against desktop OpenRocket (web/scripts/ork-check/OrkFields.java); keep its API surface upstream-only. */
+/** A host's tooling also compiles this against desktop OpenRocket; keep its API surface upstream-only. */
 public final class ComponentFields {
     private ComponentFields() {}
 
