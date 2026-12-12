@@ -1,5 +1,4 @@
-# One line ending everywhere: LF, as in simulator. A Windows checkout with core.autocrlf=true otherwise gets CRLF,
-# which the simulator's repo checks read through the submodule.
+# One line ending everywhere: LF, including in a Windows checkout with core.autocrlf=true, which otherwise gets CRLF.
 * text=auto eol=lf
 
 # Binaries: never touched.

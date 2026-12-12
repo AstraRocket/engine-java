@@ -1,11 +1,13 @@
 # engine-java: OpenRocket physics kernel → browser WebAssembly + JavaScript
 
-This module turns the **OpenRocket** simulation core (`info.openrocket.core`, at the commit `extract/UPSTREAM` pins) into engine modules the web app runs entirely in the browser. It does that by **extraction**: carving the physics subset out of OpenRocket, applying a few compatibility overrides, and compiling the result with **TeaVM** to **two targets**: a **WebAssembly (WASM-GC)** module and a **JavaScript** module.
+This module turns the **OpenRocket** simulation core (`info.openrocket.core`, at the commit `extract/UPSTREAM` pins) into engine modules a host runs entirely in the browser. It does that by **extraction**: carving the physics subset out of OpenRocket, applying a few compatibility overrides, and compiling the result with **TeaVM** to **two targets**: a **WebAssembly (WASM-GC)** module and a **JavaScript** module.
 
-The committed outputs let the web app build without a JDK. They go into the simulator's web app, `<web>` below: `SIMULATOR_WEB` when set, else `../web` (engine-java inside a simulator checkout), else `../simulator/web` (engine-java beside one); `web-root.mjs` decides, for the build and for every check that reads the vendored engine.
+The build writes its outputs into `dist/` (gitignored), and every check here reads them from there:
 
-- JS → `<web>/src/engine/vendor/openrocket-engine.mjs`
-- WASM → `<web>/public/engine/openrocket-engine.wasm` (+ its `openrocket-engine.wasm-runtime.js` loader)
+- JS → `dist/openrocket-engine.mjs`
+- WASM → `dist/openrocket-engine.wasm` (+ its `openrocket-engine.wasm-runtime.js` loader)
+
+This repo's job ends at publishing those files in a GitHub release (see Release below). A host downloads them from there and needs no JDK.
 
 The app loads WASM-GC by default and falls back to JS; you only touch this module to change the engine itself or to upgrade OpenRocket.
 
@@ -17,8 +19,9 @@ The app loads WASM-GC by default and falls back to JS; you only touch this modul
 engine-java/
   build.gradle            TeaVM build: JS (teavm.js) + WASM-GC (teavm.wasmGC); see "Build" below
   package.json            no deps, nothing to install, just named `npm run` entry points
-  build-engine.mjs        one-step build + vendor into web/  (both targets; --js / --wasm for one)
-  web-root.mjs            where the simulator's web app is (SIMULATOR_WEB, ../web, ../simulator/web)
+  build-engine.mjs        one-step build into dist/  (both targets; --js / --wasm for one)
+  dist/                   the build outputs (gitignored); a release publishes them
+  .github/workflows/      ci.yml (the checks, on pull requests and pushes) + release.yml (tag v<version> → GitHub release)
   build-openrocket.mjs    desktop OpenRocket, unmodified, at extract/UPSTREAM, into .openrocket-build (see "Build")
   extract/                  extract.mjs + manifest.txt: regenerate src/java/ from OpenRocket
   patches/                22 full-file OVERRIDES of OpenRocket sources (why each, in the file header)
@@ -28,6 +31,7 @@ engine-java/
     jdkstubs/             java.text.Collator stand-in, the one java.* class TeaVM's JDK lacks
     api/java/api/         the @JSExport facade the browser calls (OpenRocketEngine, …)
     teavm/                a TeaVM compiler plugin: assertions off, JVM float-to-integer casts
+  test/tooling/           node:test checks of the helper scripts, the Gradle pins and the repo text (npm test)
   test/parity/            ParityMain.java + parity.mjs (run-target.mjs, stdout-sync.mjs): JVM↔JS↔WASM agreement check
   validation/             wind-tunnel aero scoring (score.mjs, anchors, fixtures)
   reference/              differential check against pristine upstream core (npm run reference / reference:show; see its README)
@@ -60,7 +64,7 @@ OpenRocket's full `core` is ~700 files and pulls in Guice, JAXB, GraalVM-JS, cla
 **These are not diffs.** Each file under `patches/` is a _complete, hand-edited copy_ of the OpenRocket file at the same relative path; extract writes it **instead of** the pristine upstream one. "Applying a patch" is a file-level swap, not a `git apply`. Two kinds:
 
 - **TeaVM-compat**: e.g. `UUID`→`LongUUID`, `ConcurrentHashMap`/`ConcurrentLinkedQueue`→plain collections, `String.format("%g")`→`%s`, replacing `BarrowmanCalculator`'s reflective `Class.forName(...)` calc lookup with an explicit `instanceof` chain, dropping `java.awt.geom` (`FinSet`/`FreeformFinSet` now use the `Geo2D` shim; `BoundingBox` simply loses its two `Rectangle2D` methods), and a copy-constructor `ArrayList.clone()` (WASM-GC's strict casts reject the JVM's `(ArrayList) super.clone()`).
-- **Opt-in RASAero supersonic-aero extensions**: default-off feature code (`../docs/rasaero/` holds dated physics notes; their diffs predate the current patches, so use the `diff -u` command below to see what a patch changes today).
+- **Opt-in RASAero supersonic-aero extensions**: default-off feature code (the `diff -u` command below shows what a patch changes).
 
 To change a patch, edit the whole file under `patches/…` (it _is_ the patch). To view what a patch changed vs upstream: `diff -u <openrocket-src>/…/X.java patches/…/X.java`.
 
@@ -84,7 +88,7 @@ Just `java.text.Collator`, the one `java.*` class the extracted physics needs th
 
 ### 5. `src/api/`: the @JSExport facade (the browser's entry point)
 
-`OpenRocketEngine.java` exposes handle-based static methods annotated `@JSExport` (`newRocket`, `buildRocket`, `addNoseCone`, `getStaticInfo`, `simulateJson`, …). TeaVM compiles this class as the entry point and turns those methods into the **exported functions of the engine modules** (JS and WASM). Params are primitives/arrays; results are JSON strings (the kernel ships no JSON lib). The web app never calls extracted physics directly, only this facade (through the typed `../web/src/engine/backends/openrocket/openRocketEngine.ts` wrapper). `ComponentFactory` builds rockets from a JSON tree; `JsonLite` is a tiny hand-rolled JSON parser.
+`OpenRocketEngine.java` exposes handle-based static methods annotated `@JSExport` (`newRocket`, `buildRocket`, `addNoseCone`, `getStaticInfo`, `simulateJson`, …). TeaVM compiles this class as the entry point and turns those methods into the **exported functions of the engine modules** (JS and WASM). Params are primitives/arrays; results are JSON strings (the kernel ships no JSON lib). A host never calls the extracted physics directly, only this facade. `ComponentFactory` builds rockets from a JSON tree; `JsonLite` is a tiny hand-rolled JSON parser.
 
 #### What the void and primitive exports do on failure
 
@@ -93,7 +97,7 @@ The facade has two failure contracts, decided by the return type:
 - **JSON-returning methods** (`getStaticInfo`, `getRockSimStageFigures`, `getComponentInfo`, `getComponentMasses`, `getAeroSweep`, `simulate`, `simulateJson`) never throw for a bad input or a failed computation. They return an `{"error": "<message>"}` envelope and the wrapper reads it.
 - **Void and primitive-returning methods** cannot carry an envelope (there is nowhere in an `int`, a `double` or a `void` to put a message), so they **throw** instead: `buildRocket`, `newRocket`, `setMotor`, `setMotorById`, `setMotorIgnitionById`, `getWorstThetaDeg`, `getStandardPressure`, `getMotorSimilarity`, the flag setters (`setRogersModifiedBarrowman`, `setStubbyNoseDrag`, `setSupersonicAero`) and the `addX` builders (`addNoseCone`, `addBodyTube`, `addTrapezoidFins`, `addInnerTube`, `addParachute`). A rejected input is an `IllegalArgumentException` with a message that names the field (an unknown handle, a non-mount component id, a non-finite ignition delay, a malformed thrust curve); anything else is whatever `RuntimeException` the kernel raised. On both targets the exception crosses into JavaScript as a throw carrying the Java message. Callers must not inspect the return value of these methods for an `error` key; there is none.
 
-The TypeScript wrapper (`../web/src/engine/backends/openrocket/openRocketEngine.ts`) runs every one of these through `callEngine`, which rethrows the failure as an `EngineCallError` whose `operation` names the facade method and whose message keeps the kernel text. A design used after `resetEngine()` throws `StaleDesignError` ahead of the call, and `callEngine` lets that one through untouched. The wrapper also validates the motor curve and the ignition delay itself before calling in, so the kernel guards are the second line of defense, not the only one.
+The facade's input checks are a second line of defense: a host should still check the motor curve and the ignition delay before calling in.
 
 ## Extraction / upgrading OpenRocket
 
@@ -134,18 +138,19 @@ A delta of 0 fails `--check` and `--bless` refuses it; delete the patch.
 
 Comparing `src/java` to the patch also can never see upstream moving underneath; the per-patch numbers and upstream hashes are what surface that on an upgrade.
 
-`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request (the `engine` job in `gates.yml`), and so does `npm run audit`.
+`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request and on every push to `dev` and `master` (`.github/workflows/ci.yml`), and so does `npm run audit`.
 
 **At build time nothing is applied**: `src/java/` is committed already in its final state, so Gradle just compiles it. Extraction is a deliberate step you run only on an OpenRocket upgrade (then re-audit each `patches/` file against the new upstream).
 
 ## Build
 
 There is a `package.json` here with no dependencies and nothing to install. It exists only to give
-the Node helper scripts named entry points, so `npm run parity` works the way it does in `web/`:
+the Node helper scripts named entry points, so they are discoverable through `npm run`:
 
 ```bash
-npm run audit          # every engine check, in order, stopping at the first failure (CI runs only extract and the floors)
-npm run build          # both targets, vendored into <web>   (= node build-engine.mjs)
+npm run audit          # every engine check, in order, stopping at the first failure (CI runs npm test, extract, the build and the floors)
+npm test               # the tooling tests in test/tooling/ (Node's built-in runner; no JDK, no build)
+npm run build          # both targets, into dist/   (= node build-engine.mjs)
 npm run build:js       # JS only
 npm run build:wasm     # WASM-GC only
 npm run parity         # both targets vs the JVM reference
@@ -161,7 +166,7 @@ npm run openrocket:build # desktop OpenRocket, whole and unmodified, at extract/
 
 **`openrocket:build`** clones the commit in `extract/UPSTREAM` with the parts database it pins as its submodule,
 and builds its `core` with Gradle, every dependency checked against `extract/upstream-verification-metadata.xml`.
-The web app's desktop file checks (`npm run check -- desktop helpers` in `web/`) and catalog syncs run against it:
+A host's desktop file checks and catalog syncs run against `.openrocket-build`:
 they need what the extract leaves out (the file loaders, the startup, the parts database) and an OpenRocket no
 patch has touched. Nothing in the engine's own build or tests uses it. When the pin moves, run
 `npm run openrocket:build -- --write-verification`, review the change to the verification file, then build again
@@ -183,16 +188,16 @@ as `.gitattributes` keeps every text file.
 Or call them directly, which is identical:
 
 ```bash
-node build-engine.mjs            # BOTH targets (default), vendored into <web>
-node build-engine.mjs --js       # JS   → <web>/src/engine/vendor/openrocket-engine.mjs
-node build-engine.mjs --wasm     # WASM → <web>/public/engine/openrocket-engine.wasm (+ runtime)
+node build-engine.mjs            # BOTH targets (default), into dist/
+node build-engine.mjs --js       # JS   → dist/openrocket-engine.mjs
+node build-engine.mjs --wasm     # WASM → dist/openrocket-engine.wasm (+ runtime)
 
 # …or the raw Gradle tasks they wrap:
 ./gradlew generateJavaScript     # JS target (teavm.js)
 ./gradlew buildWasmGC            # WASM-GC target (teavm.wasmGC)
 ```
 
-Both targets compile from the same sources and are checked against the JVM (tolerances under Tests below). Change a Java source → rebuild **both** artifacts (`.mjs` + `.wasm`); `npm run audit` rebuilds them and fails if the result differs from the vendored artifacts it started with. CI does not, so run it before pushing an engine change.
+Both targets compile from the same sources and are checked against the JVM (tolerances under Tests below). Change a Java source → rebuild **both** artifacts (`.mjs` + `.wasm`); `npm run audit` rebuilds them and fails if the result differs from the `dist/` it started with, which shows the build is reproducible (with an empty `dist/` it builds first and has nothing to compare). CI does not, so run it before pushing an engine change. `build-engine.mjs` prints each file's size and SHA-256.
 
 Non-obvious, load-bearing settings in `build.gradle`:
 
@@ -201,11 +206,25 @@ Non-obvious, load-bearing settings in `build.gradle`:
 - **WASM-GC uses strict typing**: the copy-constructor `ArrayList.clone()` patch is required (its strict casts reject `(ArrayList) super.clone()`; the JS `strict=true` mode hits the same).
 - **`moduleType = ES2015`** (JS): a real ES module with named exports (UMD got tree-shaken away).
 - **slf4j** is replaced with `org.teavm:teavm-extras-slf4j` (real slf4j's provider discovery breaks under TeaVM).
-- The parity scenarios **ship inside the engine**, behind the facade's `runParity()` export, so the parity test runs the vendored `.mjs` and `.wasm` themselves rather than a separate harness build. The facade is the `mainClass` of every build. The cost is about 95 KB on the JS engine and 62 KB on the WASM (roughly 3%), never executed by the app; its output goes to the kernel log sink, which drops it.
+- The parity scenarios **ship inside the engine**, behind the facade's `runParity()` export, so the parity test runs the built `.mjs` and `.wasm` in `dist/`, the files a release ships, rather than a separate harness build. The facade is the `mainClass` of every build. The cost is about 95 KB on the JS engine and 62 KB on the WASM (roughly 3%), never called in normal use; its output goes to the kernel log sink, which drops it.
 
 Every build prints **"Deprecated Gradle features were used in this build, making it incompatible with Gradle 10"**. It is the TeaVM plugin, not this build: `--warning-mode all -Dorg.gradle.deprecation.trace=true` traces it to `TeaVMPlugin.setupSources`, which declares each dependency's `:sources` variant with the multi-string notation Gradle 10 removes. It cannot be switched off here (the sources collection is a task input, so it resolves whatever `sourceFilePolicy` is set to), 0.15.0 is the newest plugin published, and TeaVM's `master` still has the same call, so no fix is merely waiting on a release. Consequence: **do not bump the wrapper to Gradle 10** until TeaVM ships a fix, or the engine stops building.
 
+## Release
+
+Bump `version` in `package.json` and merge the change to `master`. That is the whole release.
+
+`.github/workflows/release.yml` runs on every push to `master`. When no release `v<version>` exists for `package.json`'s `version` (for 0.2.0, `v0.2.0`), it builds with `node build-engine.mjs` and creates the GitHub release and its tag on that commit, with exactly these assets. When the release exists already, it does nothing; to retry one that failed, run the workflow from the Actions tab:
+
+- `openrocket-engine.mjs`
+- `openrocket-engine.wasm`
+- `openrocket-engine.wasm-runtime.js`
+- `UPSTREAM` (a copy of `extract/UPSTREAM`: the OpenRocket commit the engine is built from)
+- `SHA256SUMS` (`sha256sum` format, over the four files above)
+
+They are at `https://github.com/AstraRocket/engine-java/releases/download/v<version>/<name>`. The asset names are part of the release: do not rename them.
+
 ## Tests
 
-- **Parity test**: `node test/parity/parity.mjs`. Compiles `ParityMain` to the JVM and to BOTH TeaVM targets (JS and WASM-GC), runs the same battery of scenarios on each, and requires static values to be bit-identical (1e-13 relative, for JS `Math` ULP noise) and time-integrated flight lines to agree within 5e-3 relative (1e-2 in gusty wind). Both targets are checked by default because both ship, and they share the one JVM reference; `--js` / `--wasm` narrow it to one. This proves the browser build matches the reference JVM. Self-contained: it builds and vendors the engine (`build-engine.mjs`, the same step as `npm run build`), then runs the VENDORED files, the ones the app loads, through `runParity()`, against the JVM running the same scenarios. Pass `--expect-lines <n>` to also require the golden to hold exactly that many values, as `npm run audit` does. It also checks every value against `test/parity/golden.txt`, so a change that moves a NUMBER is caught even when both targets still agree with each other. On the platform the golden was recorded on (its `# recorded on:` line: OS, architecture, and the vendor and runtime version of the JVM `parityJvm` ran on, which that task prints), every value has to match exactly; only on another platform do flight lines get a band (3e-3 relative, 6e-3 in gusty wind) for cross-OS drift (`test/parity/lineMatch.mjs`). The golden's sha256 covers that line (`test/parity/golden.mjs`, format v2); a v1 golden, or a run whose `parityJvm` prints no identity line, fails. `npm run parity:golden` rewrites it, and is for deliberate changes only. Note the last column of each `*.info` row is the WARNING COUNT, not a physical quantity: it moves whenever the set of warnings a design raises changes, which is a legitimate golden update rather than drifted physics.
+- **Parity test**: `node test/parity/parity.mjs`. Compiles `ParityMain` to the JVM and to BOTH TeaVM targets (JS and WASM-GC), runs the same battery of scenarios on each, and requires static values to be bit-identical (1e-13 relative, for JS `Math` ULP noise) and time-integrated flight lines to agree within 5e-3 relative (1e-2 in gusty wind). Both targets are checked by default because both ship, and they share the one JVM reference; `--js` / `--wasm` narrow it to one. This proves the browser build matches the reference JVM. Self-contained: it builds the engine into `dist/` (`build-engine.mjs`, the same step as `npm run build`), then runs THOSE files, the ones a release ships and the app loads, through `runParity()`, against the JVM running the same scenarios. Pass `--expect-lines <n>` to also require the golden to hold exactly that many values, as `npm run audit` does. It also checks every value against `test/parity/golden.txt`, so a change that moves a NUMBER is caught even when both targets still agree with each other. On the platform the golden was recorded on (its `# recorded on:` line: OS, architecture, and the vendor and runtime version of the JVM `parityJvm` ran on, which that task prints), every value has to match exactly; only on another platform do flight lines get a band (3e-3 relative, 6e-3 in gusty wind) for cross-OS drift (`test/parity/lineMatch.mjs`). The golden's sha256 covers that line (`test/parity/golden.mjs`, format v2); a v1 golden, or a run whose `parityJvm` prints no identity line, fails. `npm run parity:golden` rewrites it, and is for deliberate changes only. Note the last column of each `*.info` row is the WARNING COUNT, not a physical quantity: it moves whenever the set of warnings a design raises changes, which is a legitimate golden update rather than drifted physics.
 - **Aero validation**: `node validation/score.mjs [--supersonic]`. Scores the drag/CP/CNα sweep against published wind-tunnel anchors (ARCAS, Basic Finner, HB-2). Classic Barrowman degrades above Mach 1 (CP frozen); the opt-in supersonic model closes much of that gap, which is the reason the extensions exist.

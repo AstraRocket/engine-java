@@ -8,9 +8,9 @@ repo, so anything not recorded here is not recorded anywhere.
 
 ## Run it
 
-Needs nothing built. `score.mjs` imports the committed engine directly
-(`web/src/engine/vendor/openrocket-engine.mjs`) and installs its own stdout
-sinks, so node alone is enough: no JDK, no workspace build.
+Needs the JS engine in `dist/` (`node build-engine.mjs`, or `--js` for that
+target alone). `score.mjs` imports `dist/openrocket-engine.mjs` directly and
+installs its own stdout sinks, so once it is built node alone is enough.
 
 ```
 node validation/score.mjs                    # classic Extended Barrowman (flag off)

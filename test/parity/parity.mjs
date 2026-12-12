@@ -7,7 +7,6 @@ import { TARGET_COMPLETE, writeStdoutSync } from './stdout-sync.mjs';
 import { goldenLineMatch, linesMatch } from './lineMatch.mjs';
 import { jvmReference, readGoldenText, writeGoldenText } from './golden.mjs';
 import { gradleArgv, javaExe } from '../../gradle-exec.mjs';
-import { webRoot } from '../../web-root.mjs';
 
 const say = (line) => writeStdoutSync(line + '\n');
 
@@ -39,7 +38,7 @@ const gradle = (args) =>
   });
 
 // Check the shipped binary: TeaVM links by reachability, so a harness build would differ.
-console.error(`parity: building and vendoring the engine (${targets.join(' + ')}) …`);
+console.error(`parity: building the engine into dist/ (${targets.join(' + ')}) …`);
 execFileSync(process.execPath, [join(engineRoot, 'build-engine.mjs'), ...targets.map((t) => `--${t}`)], {
   cwd: engineRoot,
   env: gradleEnv,
@@ -48,10 +47,10 @@ execFileSync(process.execPath, [join(engineRoot, 'build-engine.mjs'), ...targets
 console.error('parity: running JVM reference (parityJvm) …');
 const jvmRaw = gradle(['parityJvm', '--quiet', '--console=plain', ...NO_DAEMON]);
 
-const web = webRoot();
-const jsPath = join(web, 'src', 'engine', 'vendor', 'openrocket-engine.mjs');
-const wasmPath = join(web, 'public', 'engine', 'openrocket-engine.wasm');
-const wasmRuntimePath = join(web, 'public', 'engine', 'openrocket-engine.wasm-runtime.js');
+const distDir = join(engineRoot, 'dist');
+const jsPath = join(distDir, 'openrocket-engine.mjs');
+const wasmPath = join(distDir, 'openrocket-engine.wasm');
+const wasmRuntimePath = join(distDir, 'openrocket-engine.wasm-runtime.js');
 const runnerPath = join(here, 'run-target.mjs');
 
 const TARGET_TIMEOUT_MS = 2 * 60 * 1000;

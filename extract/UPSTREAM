@@ -11,13 +11,10 @@
 # can drift from the tree that was actually extracted:
 #
 #   engine-java/extract/extract.mjs   clones repo@ref to extract from
-#   web/scripts/sync-examples.mjs     pulls the bundled examples from repo@ref
-#   web/vite.config.ts                bakes ref+date into the app's About dialog, and
-#                                     describe (less hash and `release-`) as the
-#                                     OpenRocket engine's version shown there
-#   website/docusaurus.config.ts      bakes ref+date into the docs comparison pages
+#   the release's UPSTREAM asset      a copy of this file, published with the engine,
+#                                     so a host can read repo, ref, date and describe
 #
-# The last two are why `date` exists as a FIELD and not just as prose in this
+# That is why `date` exists as a FIELD and not just as prose in this
 # header: "which OpenRocket is this?" is a question a reader of the docs asks,
 # and answering it from a hand-typed string somewhere else would be one more
 # copy of a SHA that should only ever have one. Bump `date` with `ref`;

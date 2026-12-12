@@ -25,7 +25,7 @@
     "back to its type's default name, and the two sides render that differently ON",
     "PURPOSE: upstream translates it ('Inner Tube'), while the shipped engine",
     "installs a bare DebugTranslator so the kernel emits stable machine keys",
-    "('[InnerTube.InnerTube]') for web/src/services/warningText.ts to localize -",
+    "('[InnerTube.InnerTube]') for a host to localize -",
     "see the note on Application.getTranslator in src/shims. Naming the component",
     "sidesteps a difference that is deliberate, without weakening the comparison."
   ],

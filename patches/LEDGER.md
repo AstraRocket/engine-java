@@ -9,8 +9,8 @@ written, and are left alone rather than restated. For what is true now, read the
 non-dated sections and `extract/DIVERGENCE.txt`.
 
 Labels in entries dated 2026-09-19 and earlier come from an earlier audit whose report
-was never committed; later entries cite the engine audit of 2026-10-01, which is in git
-history as `docs/AUDIT_ENGINE.md`.
+was never committed; later entries cite the engine audit of 2026-10-01, which was kept in the host's
+repository.
 
 ## How the pieces fit
 
@@ -22,6 +22,9 @@ history as `docs/AUDIT_ENGINE.md`.
 - **`src/java/` is the committed OUTPUT.** Gradle compiles it directly; nothing
   is applied at build time. That is why the repo builds without a checkout of
   OpenRocket.
+- **`dist/` is the BUILT engine.** `node build-engine.mjs` compiles `src/` to
+  both targets and writes them there (gitignored). A release publishes them:
+  bump `version` in `package.json` and merge to `master`.
 - **`src/shims/java/`** provides classes we deliberately do *not* extract, and
   **`src/jdkstubs/`** covers a JDK gap (`java.text.Collator`).
 
@@ -52,7 +55,7 @@ One check tells you which you have:
 
 Four leftovers were removed on 2026-09-16 this way (`BarrowmanCalculator`,
 `FlightConditions`, `AxialStage`, `AbstractSimulationStepper`); their readable
-diffs remain in `docs/rasaero/diffs/`. `extract --check` now prints both lists
+diffs remain in the host's RASAero docs. `extract --check` now prints both lists
 on every run, so the distinction is visible instead of having to be
 reconstructed.
 
@@ -103,7 +106,7 @@ bit-identical to a stock `new BarrowmanCalculator()`. `Geo2D` is the awt-free
 
 `extract --check` passes: **`src/java` is exactly `upstream(+patches)`**, and a
 full `extract --src …` run rewrites all 271 files and changes nothing. CI holds
-it there (`.github/workflows/gates.yml`, job `reproducible`) against the pinned
+it there (the host's CI gates workflow, job `reproducible`) against the pinned
 upstream in `extract/UPSTREAM`.
 
 It did not pass before, and could not have: **`--check`'s exit code ignored
@@ -205,7 +208,7 @@ deliberate.
 
 **Both closed 2026-09-16.**
 
-*Binary provenance.* `gates.yml`'s parity job now rebuilds over the committed
+*Binary provenance.* The host CI's parity job now rebuilds over the committed
 artifacts and runs `git diff --exit-code` on them. TeaVM's output here is
 byte-deterministic (verified by building each target twice), so an unchanged
 source rewrites identical bytes and the diff stays empty. It catches **both**
@@ -228,10 +231,10 @@ reports `parity ok`.
 
 `extract/UPSTREAM` moved from `c1a1a9b9f` (`release-24.12-1908`) to
 `6deae50796af9356c6541c9d5e6306ebebe0186f`
-(`release-22.02.beta.01-5683-g6deae5079`), and `gates.yml` was repinned to match.
+(`release-22.02.beta.01-5683-g6deae5079`), and the host's CI was repinned to match.
 The 3dpath feature branch was deliberately **not** taken: its 12 commits touch 7
 `core/src/main/java` files, none of which is in the 272-entry manifest, and the
-web app has its own `flightPathExport.ts`.
+host has its own flight path export.
 
 Six manifest files drifted and were re-extracted verbatim:
 
@@ -260,7 +263,7 @@ they never pick this up on their own - both changes were ported by hand:
 designs, which carry no covering mass override.
 
 *Turbulence note.* Upstream's new `setAveragePreservingStandardDeviation` is the
-opposite convention to the one the web UI adopted, where changing the average
+opposite convention to the one the host's UI adopted, where changing the average
 holds the turbulence *intensity* (`stdDev/average`) and rescales `stdDev`. The
 bridge sets `average` and `standardDeviation` explicitly on every run, so neither
 setter is on our path and behavior is unchanged - but if the bridge is ever
@@ -280,16 +283,16 @@ It is the second hunk in that file's patch, alongside the `%g` formatter fix, so
 the file's divergence from upstream went ~6 to ~14 lines.
 
 **This is the smaller half of the fix.** `ComponentFactory` never called
-`RecoveryDevice.setDrogue`, so `isDrogue()` was false for every device the app
+`RecoveryDevice.setDrogue`, so `isDrogue()` was false for every device the host
 built. `stageHasDrogue` therefore never went true and the kernel took the
 single-deployment branch on every flight, which made `mainHighSpeedWarn`,
 `mainLowSpeedWarn` and the drogue threshold unreachable whatever the options
 blob said, and `RECOVERY_DROGUE_NO_MAIN` unreachable too. Parachute and streamer
-nodes now carry a `drogue` key, and the web app round-trips it through
+nodes now carry a `drogue` key, and the host round-trips it through
 OpenRocket's own `<isdrogue>` element.
 
 Parity is unaffected: adding a warning changes no physics, and both targets stay
-clean with `golden.txt` unmoved. `web/tests/engine/engineBoundary.test.ts` flies a
+clean with `golden.txt` unmoved. A boundary test in the host flies a
 real dual-deployment rocket for each branch, since a warning nothing can raise
 looks exactly like one that never fires.
 
@@ -330,16 +333,16 @@ buildRocket(masscomponent > bulkhead)
 Any `.ork` a current desktop OpenRocket saves with, say, a bulkhead inside a
 mass component fails to load with that message.
 
-**What it buys.** Nothing. `treeEdit.ts ALLOWED_CHILDREN` has no
-`masscomponent` entry, so `allowedChildren('masscomponent')` is `[]` and the
-editor never offers a child there whatever the kernel permits.
+**What it buys.** Nothing. The host's tree editor has no
+`masscomponent` entry in its allowed-children table, so it allows nothing there and the
+editor never offers a child whatever the kernel permits.
 
 **Done: the patch was deleted and the tree re-extracted**, restoring upstream's
 `allowsChildren() == true` / `isCompatible(InternalComponent)`. The count above
 is now 16. `masscomponent > bulkhead` builds and its mass is counted, covered by
-`engineBoundary.test.ts`.
+a boundary test in the host.
 
-The editor followed: `treeEdit.ts ALLOWED_CHILDREN` had no `masscomponent` entry
+The editor followed: the host's tree editor had no `masscomponent` entry
 because nothing could go there, and now mirrors the kernel's own rule (any
 `InternalComponent`). A rule tighter than the kernel's is the mistake to avoid
 here - the engine builds whatever tree it is handed, so a narrower editor would
@@ -402,8 +405,8 @@ grew from 255 to 259 lines; the diff is **four additions and zero changes**, whi
 is the evidence that the two fixes moved no existing number.
 
 `golden.txt` did not otherwise move, `extract --check` is still OK (neither file
-is under `src/java`), parity is clean on both targets, and `web/` is green at
-1394 tests. Both vendored artifacts were rebuilt and are byte-stable across
+is under `src/java`), parity is clean on both targets, and the host's suite passed
+(1394 tests). Both vendored artifacts were rebuilt and are byte-stable across
 repeated builds.
 
 This does not close the structural hole. Nothing still compares a shim to the
@@ -489,7 +492,7 @@ targets agreeing on a wrong coefficient is still three targets agreeing.
 also the easiest thing here to disable.
 
 - **G3.** A missing `golden.txt` was a `console.warn` and exit 0. `git rm`ing it
-  turned the physics gate off with CI still green, and `gates.yml` mentions
+  turned the physics gate off with CI still green, and the host's CI mentions
   golden nowhere. Now a hard failure.
 - **G7.** `--golden` wrote bare values: no header, no hash, no date, no commit,
   and it skipped the comparison, so it never said what it had changed. The file
@@ -543,7 +546,7 @@ is the new lines and nothing else.
 *Still open.* **G6**: nothing in CI runs `npm run validate`. The flags it needs
 now exist (`node validation/score.mjs --expect-gates 135 --min 9`, and
 `--supersonic --expect-gates 135 --min 61`), and it needs no JDK and runs in
-under a second, but wiring it into `gates.yml` is a separate change. **G8**: the
+under a second, but wiring it into the host's CI is a separate change. **G8**: the
 golden tolerances are unchanged, so the measured blind band is unchanged.
 
 
@@ -560,7 +563,7 @@ reading the source.
 target wraps a native JS error into a `java.lang.RuntimeException`, so
 `catch (RuntimeException)` swallows a stack overflow there, and WASM-GC has no
 equivalent - a wasm trap is not a `WebAssembly.Exception` carrying the
-`teavm.javaException` tag, so no Java catch clause ever sees it. The app loads
+`teavm.javaException` tag, so no Java catch clause ever sees it. The host loads
 WASM by default. The recovery the code appears to have does not exist on the
 target that actually runs, so the inputs are bounded rather than the exceptions
 caught.
@@ -570,7 +573,7 @@ caught.
 - `MAX_DEPTH = 64`. `value()`/`object()`/`array()` recursed until the stack
   died, measured at ~3500 levels on JS and ~3000 on WASM-GC, and a Web Worker
   stack is smaller so the sim worker blew first. The only depth cap in the whole
-  system was `orkImport.ts`, JS-side, for the XML walk.
+  system was the host's `.ork` importer, JS-side, for the XML walk.
 - `MAX_INPUT_CHARS = 8 MiB`.
 - Non-finite literals rejected. `"length":1e999` parsed to `Infinity`, built a
   rocket, and then `getStaticInfo` returned **every** field as `null` with no
@@ -596,11 +599,11 @@ which also stops rounding error accumulating across a sweep.
 
 **`ComponentFactory` counts are bounded** by a `count()` helper that rejects
 rather than clamps, because silently building a different rocket than the file
-describes is this boundary's recurring bug. `MAX_INSTANCE_COUNT = 64` mirrors
-`web/src/tree/nodeProps.ts`, where the cap previously lived **only** on the JS
-side and only in the property panel and renderers, while `orkImport.ts` wrote
+describes is this boundary's recurring bug. `MAX_INSTANCE_COUNT = 64` is
+the host editor's cap, which previously lived **only** on the JS
+side and only in the property panel and renderers, while the host's `.ork` import wrote
 the raw file value straight into the tree. A pod set of 100000 took 4.2 s for a
-single `getStaticInfo`, which the app calls per keystroke, and `1e999` reached
+single `getStaticInfo`, which the host calls per keystroke, and `1e999` reached
 `(int) Infinity` = 2147483647 and exhausted the heap.
 
 **`simulateJson`'s handle lookup and options parse** sat ~117 lines above the
@@ -613,7 +616,7 @@ already did.
 guard. An `Infinity` ignition delay wrote `"time":Infinity`, which is not JSON,
 so `JSON.parse` threw and discarded a whole 1200 s flight.
 
-**G6: `validate` is wired into `gates.yml`** as a ratchet, not a pass/fail - the
+**G6: `validate` is wired into the host's CI** as a ratchet, not a pass/fail - the
 honest classic score is 9/135, so a pass/fail gate would just be red. It gates
 on `--min` (the score must not drop below the recorded floor) and
 `--expect-gates` (the anchor SET must not silently shrink, which is the other
@@ -627,7 +630,7 @@ stack overflow; `1e999` is refused at the parser; duplicate keys, wrong-typed
 values and bad `\u` escapes are refused; a stale handle and a malformed options
 blob both come back as `{"error":...}` envelopes; and a flight with an Infinity
 ignition delay now produces output that `JSON.parse` accepts. Parity clean on
-both targets with `golden.txt` unmoved, `extract --check` OK, web green at 1394
+both targets with `golden.txt` unmoved, `extract --check` OK, the host's suite green at 1394
 tests, typecheck and lint clean.
 
 *One thing worth knowing.* A zero or negative `machStep` still silently falls
@@ -639,10 +642,10 @@ step is refused.
 blind-cast, and at `optimization = NONE` the checkcast is elided so a wrong
 handle reads the wrong object rather than failing cleanly. **A9**, `fairing` is a
 declared type that round-trips through our own `.ork` and then cannot be built,
-and the `engineTree()` lowering its comment references does not exist - that
+and the host-side lowering its comment references does not exist - that
 needs a product decision, not a patch. **A14**, the four independent default
 tables, of which `masscomponent.radius` and `podset.instanceCount` are wrong in
-the app today.
+the host today.
 
 
 ---
@@ -650,33 +653,33 @@ the app today.
 ## The four defaults tables now have one arbiter - 2026-09-19
 
 Engine audit A14. Four places independently decided what an absent
-field means: `api.ComponentFactory` (`dbl(node, "key", D)`), `treeEdit.defaultNode`,
-`orkImport`, and the renderers' per-call-site `num(node, 'key', fallback)`.
+field means: `api.ComponentFactory` (`dbl(node, "key", D)`), the host editor's new-node defaults,
+the host's `.ork` import, and the renderers' per-call-site `num(node, 'key', fallback)`.
 Nothing derived any of them from the others.
 
 **Measured, not taken from the audit table.** The table listed fourteen
 divergent rows and called two of them live. Probing the built engine directly
 confirmed all fourteen kernel values but corrected which ones actually bite:
-`defaultNode` and `orkImport` write every key explicitly, so the kernel default
+the new-node defaults and the `.ork` import write every key explicitly, so the kernel default
 is only reached when a key is **absent**. That makes most of the fourteen latent,
-and it makes the trigger a `defaultNode` case that forgot a field.
+and it makes the trigger a new-node default that forgot a field.
 
 Two were genuinely live, and the audit named only one of them:
 
-- **`masscomponent.radius`.** `defaultNode` omitted it, so the kernel flew
-  0.005 m while `schematicShapes.tsx` drew `pRadius * 0.7`, about 9 mm on a 13 mm
+- **`masscomponent.radius`.** The new-node defaults omitted it, so the kernel flew
+  0.005 m while the host's schematic drew `pRadius * 0.7`, about 9 mm on a 13 mm
   tube. Every mass component the editor has ever created.
-- **`railbutton.outerDiameter`.** Not in the audit's live list. `defaultNode`
-  has no `railbutton` case at all, so it produced a bare `{ type, id }`: flown at
+- **`railbutton.outerDiameter`.** Not in the audit's live list. The new-node defaults
+  have no `railbutton` case at all, so it produced a bare `{ type, id }`: flown at
   RailButton's own 9.7 mm, drawn at 4 mm by both the schematic and the aft view,
-  and written back as 9.7 mm by `orkExport`. Less than half-size in the drawing.
+  and written back as 9.7 mm by the host's `.ork` export. Less than half-size in the drawing.
 
 Fixed by making the drawings show what flies (both renderer fallbacks now read
-the kernel value) and by having `defaultNode` set both fields explicitly instead
+the kernel value) and by having the new-node defaults set both fields explicitly instead
 of leaving each side to guess.
 
-**`web/src/tree/kernelDefaults.ts`** holds the kernel's values, and
-**`kernelDefaults.kernel.test.ts`** locks them to the engine behaviorally: build
+A table in the host holds the kernel's values, and
+a test in the host locks them to the engine behaviorally: build
 the component twice, once with the field absent and once with the table's value,
 and require the observable to match. A declarative table that merely claims to
 mirror the Java would be the same hand-maintained artifact that caused this.
@@ -696,7 +699,7 @@ from one table. That is churn with real regression risk, and it is not what was
 broken - the divergence was invisible, not unavoidable. The test makes it
 visible, which is the part that was missing.
 
-`web/` is green at 1410 tests across 122 files, typecheck and lint clean. No
+The host's suite passed (1410 tests across 122 files), typecheck and lint clean. No
 engine source changed, so parity and `golden.txt` are untouched.
 
 
@@ -779,7 +782,7 @@ machine-specific value on that one line, which is worth knowing before anyone
 tightens that tolerance.
 
 `extract --check` OK, parity clean on both targets at 340 lines, validate
-ratchet green, `web/` green at 1410 tests, typecheck and lint clean.
+ratchet green, the host's suite passed (1410 tests), typecheck and lint clean.
 
 
 ---
@@ -801,11 +804,11 @@ engine but never a handle of the wrong KIND, and because the engine compiles at
 `Handle 1 is not a component (it is a RocketCtx)` on both targets, at the
 boundary. Verified against the shipped artifact.
 
-**A9 - `fairing` builds.** A declared `ComponentType` that `orkImport` creates,
-both renderers draw and `orkExport` writes back, and `ComponentFactory` then
+**A9 - `fairing` builds.** A declared `ComponentType` that the host's `.ork` import creates,
+both renderers draw and the host's `.ork` export writes back, and `ComponentFactory` then
 rejected: a design round-tripped through our OWN file format and could not be
-simulated at all. The `engineTree()` lowering that `openRocketEngine.ts`
-promised does not exist anywhere in `web/src`. Now built as a `MassComponent`
+simulated at all. The lowering that the host's engine wrapper
+promised does not exist anywhere in the host. Now built as a `MassComponent`
 carrying mass, length and a radius from the shroud cross-section: verified to
 add exactly the declared 0.03 kg.
 
@@ -820,8 +823,8 @@ the gap.
 `setMotorById`, `setMotorIgnitionById`, the flag setters and `getWorstThetaDeg`
 return `void` or a primitive, so there is nowhere to put an error object and
 they threw raw out of a 2.9 MB bundle - and the two targets do not agree on the
-shape. `callEngine()` in the wrapper gives them one typed `EngineCallError`
-naming the operation, passing `StaleDesignError` through untouched.
+shape. The host's engine wrapper gives them one typed error
+naming the operation, passing its stale-design error through untouched.
 `setMotorIgnitionById` also rejects a non-finite delay before it can cross.
 
 **A12 - id entropy.** `randomUUID` masked bits 12-15 out of a counter, so the
@@ -875,9 +878,9 @@ rather than only of its Java files.
 
 D1-D5 and D15: the counts (16 patches and 256 verbatim, not 15 and 255; 42
 `simulation` and 19 `aerodynamics`; a 272-entry manifest, not 280).
-`extract/UPSTREAM` no longer points at `.github/workflows/engine.yml`, which
+`extract/UPSTREAM` no longer points at a CI workflow file, which
 does not exist, and now states plainly that the ref is duplicated in
-`gates.yml` with nothing enforcing agreement, and why `describe` reads
+the host's CI with nothing enforcing agreement, and why `describe` reads
 `release-22.02.beta.01` for a commit dated 2026-09-17. The `FinSet` ledger row
 names BOTH its reasons, including that re-extracting it verbatim breaks the
 `FinSetCalc` compile.
@@ -900,11 +903,11 @@ naming the modification, the year and the attribution. Comments only, so the
 vendored artifacts are byte-identical across the change, verified by hashing
 before and after.
 
-D10, D12, D13, D14: `docs/rasaero` repointed off the deleted
+D10, D12, D13, D14: the host's RASAero docs repointed off the deleted
 `BarrowmanCalculator` patch; `OpenRocketDocument`'s javadoc no longer claims a
 path the build cannot reach; `Application.getTranslator` now says its bare
-`DebugTranslator` is the deliberate kernel-to-app protocol that
-`warningText.ts` parses, so nobody "fixes" it into upstream's chain and
+`DebugTranslator` is the deliberate kernel-to-host protocol that
+the host's warning-text localization parses, so nobody "fixes" it into upstream's chain and
 silently breaks every warning string; `Geo2D` carries the SHIM marker every
 other shim has.
 
@@ -921,12 +924,12 @@ constructed one.
 under G18.
 
 `extract --check` OK, parity clean on both targets, both validate ratchets
-green, `web/` green at 1410 tests, typecheck and lint clean, and the 13-case
+green, the host's suite passed (1410 tests), typecheck and lint clean, and the 13-case
 API exploit suite still passes.
 
 ### Also closed in this pass
 
-**G11.** `gates.yml` no longer carries a second copy of the pinned ref: the
+**G11.** The host's CI no longer carries a second copy of the pinned ref: the
 `reproducible` job reads `repo` and `ref` out of `extract/UPSTREAM`. The
 extraction logic was run locally against the real file and yields
 `repo=AstraRocket/openrocket` and the expected SHA.
@@ -961,9 +964,9 @@ was wrong.
 RASAero supersonic work with its own `<fairing>` `.ork` extension element
 (`2026-08-05b #18`), and never finished. The audit found that a design carrying
 one round-trips through our own file format and then cannot be built, which is
-true - but it is not a break anyone can hit, because **nothing in the app can
-create a fairing**: `ALLOWED_CHILDREN` has no entry so the add menu never
-offers it, `defaultNode` has no case, and `componentFields` gives it no
+true - but it is not a break anyone can hit, because **nothing in the host can
+create a fairing**: the tree editor's allowed-children table has no entry so the add menu never
+offers it, the new-node defaults have no case, and the host gives it no
 property panel. The renderers draw it and import/export round-trip it, which is
 what made it look like a live feature.
 
@@ -973,8 +976,8 @@ open deliberately, since finishing it means first deciding whether camera
 shrouds are a feature at all.
 
 Provenance is now marked at every surface that touches it: `ComponentFactory`,
-`openRocketEngine.ts` (whose comment also promised an `engineTree()` lowering
-that does not exist), `schema.ts`, `orkImport`, `orkExport`, and
+the host's engine wrapper (whose comment also promised a lowering
+that does not exist), the host's tree schema, its `.ork` import and export, and
 `ATTRIBUTION.md`. The finding moved from A9 to **Appendix R5** of the
 engine audit, with the rest of the RASAero work.
 
@@ -989,21 +992,21 @@ backend turns a native JavaScript error caught inside a Java `try` into a
 `catch (RuntimeException e) { return errorJson(e); }` genuinely catches a stack
 overflow and returns an `{"error": ...}` envelope. WASM-GC has no equivalent: a
 wasm trap is not a `WebAssembly.Exception` carrying the `teavm.javaException`
-tag, so no Java catch clause sees it and it unwinds out of the module. The app
+tag, so no Java catch clause sees it and it unwinds out of the module. The host
 loads WASM-GC by default. **The backend without the net is the one users run.**
 
 There is no Java fix - you cannot catch a trap - so the containment is bounding
 the inputs, which the A2/A3/A5/A6 work did.
 
-**What was still wrong: nothing tested it.** Every engine test in `web/` loaded
-`vendor/openrocket-engine.mjs`, the JS build - `engineBoundary.test.ts:77`,
-`api.test.ts`, and the defaults test added earlier today. Parity covers WASM for
+**What was still wrong: nothing tested it.** Every engine test in the host loaded
+`openrocket-engine.mjs`, the JS build: the boundary test, the API test,
+and the defaults test added earlier today. Parity covers WASM for
 numbers (342 lines, both targets, bit-identical), but no test covered WASM for
 BEHAVIOR. The suite was vouching for a build nobody ships.
 
-`web/tests/engine/engineBoundary.wasm.test.ts` loads the real
-`web/public/engine/openrocket-engine.wasm` through the runtime IIFE exactly as
-`tryLoadWasm()` does, and runs the bad inputs against it: depth-capped JSON, a
+A WASM boundary test in the host loads the built
+`openrocket-engine.wasm` through the runtime IIFE exactly as
+the host's WASM loader does, and runs the bad inputs against it: depth-capped JSON, a
 non-finite literal, an uncapped instance count, an over-large sweep, and the
 sub-ulp sweep step that used to loop forever. It also asserts that where the
 facade CAN report an envelope, both targets produce the identical message.
@@ -1020,7 +1023,7 @@ where someone adding an entry point will meet it: the envelope is for reporting
 ordinary bad input, not for surviving exhaustion, and anything that can recurse,
 loop or allocate on caller-supplied input must be bounded at the boundary.
 
-11 new tests. `web/` is green at 1421 across 123 files; parity, `extract --check`,
+11 new tests. The host's suite passed (1421 tests across 123 files); parity, `extract --check`,
 typecheck and lint all clean.
 
 ### `extract:check` provisions its own upstream - 2026-09-19
@@ -1093,26 +1096,26 @@ outlines are indistinguishable from having sent no outline.
   file was first patched for `Geo2D`, so the crash mmrocket-sim found in the same
   method could not happen here. What was left was the silent substitution, which
   no amount of logging fixes in a browser.
-- **The app half:** `services/loadOrk.ts buildForImport` keeps a file that
+- **The host half:** the host's `.ork` import keeps a file that
   states such an outline OPENABLE. Opening is not flying: the design that cannot
-  be simulated is the one somebody needs to open in order to fix it, and this app
+  be simulated is the one somebody needs to open in order to fix it, and the host
   can write one, because the `.ork` writer takes the tree rather than the
   kernel's opinion of it. The tree is handed back as written and only the
   throwaway handle that seats the file's motors is built from a copy with the
   freeform outlines dropped; the kernel's own sentence becomes an import note,
-  and the app's rebuild then refuses in the same words in the banner.
-- **Guards:** `web/tests/engine/engineBoundary.test.ts`, "a self-intersecting
+  and the host's rebuild then refuses in the same words in the banner.
+- **Guards:** a boundary test in the host, "a self-intersecting
   freeform fin outline is refused" - the named refusal for a crossing and for a
   repeated point, the unnamed fallback, a valid outline still building at its own
   length, a good outline building after a refused one, and the table above as an
   assertion: a refused outline must NOT return the default fin's length.
-  `web/tests/services/files/loadOrk.unbuildable.test.ts` covers the import, including
+  An import test in the host covers the import, including
   that a failure the repair cannot reach rethrows the original error.
 - **Divergence:** `extract/DIVERGENCE.txt` 39 → 66 lines for this file.
 - **Artifact:** both targets rebuilt, JS and WASM-GC, which are a matched pair
   (`build-engine.mjs`). `isOutlineRefused` 0 → 7 occurrences in
-  `web/src/engine/vendor/openrocket-engine.mjs` and the refusal sentence present
-  in it and in `web/public/engine/openrocket-engine.wasm` - the grep, not
+  the built `openrocket-engine.mjs` and the refusal sentence present
+  in it and in the built `openrocket-engine.wasm` - the grep, not
   Gradle's UP-TO-DATE, is the evidence.
 - **Found by:** the 2026-09-27 review of mmrocket-sim (`extract/MMROCKET-SIM`),
   which fixed the same upstream behavior in their own kernel. Upstreamable: the
@@ -1240,8 +1243,8 @@ modeled.
 - **Divergence:** `extract/DIVERGENCE.txt` gains the two files at 61 and 19.
   `extract --check` OK against `98f05af97`.
 - **Artifact:** both targets rebuilt. `instanceSpreadUnitInertia` appears in
-  `web/src/engine/vendor/openrocket-engine.mjs` and in
-  `web/public/engine/openrocket-engine.wasm`.
+  the built `openrocket-engine.mjs` and in
+  the built `openrocket-engine.wasm`.
 - **Found by:** mmrocket-sim, whose version of this fix is written against an
   older kernel (`Coordinate` rather than `CoordinateIF`, the old recursive
   `calculateMotors`, their own subtree-override inertia fix) and could not be
@@ -1330,7 +1333,7 @@ No shim or example file changed upstream in this range.
   `IllegalStateException` with upstream's exact message, `"Object has been
   made immutable at null"` (upstream appends `getMessage()` of a message-less
   Throwable), and no cause. The missing cause is the one observable change;
-  nothing in the kernel, the bridge or the app reads it.
+  nothing in the kernel, the bridge or the host reads it.
 - **Divergence:** 27 lines, blessed. Not physics: no number can move.
 - **Golden:** no value moved. Three lines added by `mutableScenarios()`
   (state across immute and clone, the refusal from `Mutable.check` and from a
@@ -1360,7 +1363,7 @@ No shim or example file changed upstream in this range.
 From `591c5e5f7` (2026-10-07) to `f5ac8a152` (2026-10-26), the head of canonical
 `unstable` on the day. 57 commits, most of them RockSim and RASAero import and
 export (PRs #3404, #3405), desktop 3D rendering and translations. None of the
-file code is extracted; the app's own `.rkt` and `.CDX1` code takes the same
+file code is extracted; the host's own `.rkt` and `.CDX1` code takes the same
 fixes separately. One extracted file moved:
 
 - **`motor/Manufacturer.java`**: Gorilla Rocket Motors also answers to `GM`,
@@ -1404,9 +1407,9 @@ bundled motor database. Eighteen extracted files moved:
 Shim re-reviewed and blessed in `SHIMS.txt`: upstream's `ApplicationPreferences`
 changed a Javadoc tag on `setShowSaveRocketInfo`. No example file changed. The
 RockSim and RASAero loader and `.ork` saver changes are Javadoc too, so the
-app's own file code needs nothing. The bundled motor database bump does not
-reach the app, which takes its motors from thrustcurve.org, and the parts
-database stays on the 24.12 release's commit (`web/scripts/data/openrocket-release.json`).
+host's own file code needs nothing. The bundled motor database bump does not
+reach the host, which takes its motors from thrustcurve.org, and the parts
+database stays on the 24.12 release's commit (the host pins it).
 
 - **Golden:** 31 values moved, every one through the damping moment, and all of
   them small. The reference flight's apogee moves by 0.03 mm (330.6801 m) and
@@ -1441,7 +1444,7 @@ translator credits, desktop rendering and build tooling:
   mass curve. Taken unpatched.
 
 No shim or example file changed upstream in this range, so `SHIMS.txt` needs no
-re-bless. The `.ork` bytes differ only in the zip timestamps `sync:examples` writes.
+re-bless. The `.ork` bytes differ only in the zip timestamps the host's example sync writes.
 The dependencies block of `core/build.gradle`, which the reference harness reads,
 is unchanged.
 
@@ -1529,13 +1532,13 @@ divergence below the previous entry stands; `@upstream` moved with `BodyTube`.
 
 Shim re-reviewed and blessed in `SHIMS.txt`: upstream's `ApplicationPreferences`
 added `FilePreviewMode` and `SaveFileThumbnail` and dropped `FILE_PREVIEW_VIEW_TYPE`.
-Desktop file-preview settings only; nothing in the kernel or the app reads them,
+Desktop file-preview settings only; nothing in the kernel or the host reads them,
 so the shim needs no change.
 
 The examples were re-saved upstream as format 1.11 (`OpenRocket 26.11.beta.01`).
 They now carry embedded `thrustcurves/*.rse`, `preview.png` and `thumbnail.png`,
 and `shearModulus` / `opacityaffectstexture` attributes. The importer already
-accepts 1.11 and reads all of these. Re-synced with `sync:examples`.
+accepts 1.11 and reads all of these. Re-synced with the host's example sync.
 `core/build.gradle`, which the reference harness reads, is unchanged.
 
 - **Fingerprints:** `@manifest` `809561cbc1a2` (unchanged, 273 files), `@upstream`
@@ -1572,7 +1575,7 @@ The `SimulationOptions` patch keeps omitting the `Path` plumbing. Only its comme
 changed: they said the browser engine only ever uses Barrowman. Divergence stays
 161, re-blessed.
 
-The app reads the rows from the simulation's carried `<conditions>` elements and
+The host reads the rows from the simulation's carried `<conditions>` elements and
 sends them with every flight of that simulation. A table whose rows the file does
 not carry (a `file` attribute alone, or the older `<draglookupcsv>` path) is still
 filed outdated, with the import note.
@@ -1599,7 +1602,7 @@ which TeaVM's slf4j lacks. The three expression classes log without the marker.
 every variable the branch has (about 70, each a linear search of the last), and for
 `h[t-0.5]` or `mean(a[0:t])` copies the whole series so far into a new `TreeMap`. On a
 two-branch flight of 1,952 points, 13 expressions took 28.5 s on the JS engine, against
-the app's 30 s limit. Two shims take that over: `ExpressionCache` keeps the built
+the host's 30 s limit. Two shims take that over: `ExpressionCache` keeps the built
 expression and sets only the variables in it, and `BranchSeries` extends its arrays
 with the new points, reading the last one again because it can be set after it is read.
 The same flight takes 1.6 s (JS) and 0.5 s (WASM), and every value of every series is
@@ -1681,7 +1684,7 @@ see `extract/MMROCKET-SIM`), ported onto our upstream file.
   `setDrogue` fix in `ComponentFactory` from the 2026-09-18 entry stays; the main
   chute thresholds and `RECOVERY_DROGUE_NO_MAIN` still depend on it.
 - **Change:** the block is back to upstream's text, comment markers included. The
-  bridge no longer reads `drogueLowSpeedWarn`, and the web app drops the setting,
+  bridge no longer reads `drogueLowSpeedWarn`, and the host drops the setting,
   its translations and the `.ork` `drogueLowspeedwarning` round trip.
 - **Fingerprint:** `BasicEventSimulationEngine.java` `a95d7a9feffe`: 13 -> 6 lines,
   only `PATCH(teavm-format-g)` left. `@manifest` and `@upstream` unchanged.
@@ -1694,12 +1697,12 @@ see `extract/MMROCKET-SIM`), ported onto our upstream file.
   reviewer would read. `extract/ledgerQuote.mjs` now requires the fingerprint and the
   file's name (or `@manifest` / `@upstream`) in one paragraph or list item, under a dated
   `## ... - YYYY-MM-DD` heading, outside any comment. Every fingerprint the baseline holds
-  today meets that. Guard: `web/tests/scripts/ledgerQuote.test.ts`.
+  today meets that. Guarded by a test in the host.
 - **Golden:** flight lines were compared against the golden with the cross-platform band
   (3e-3 relative) even on the JVM that recorded it, so a blessed 0.2% change to gravity
   passed. `test/parity/lineMatch.mjs` now requires every value to match exactly on the
   recording platform (the golden's `# recorded on:` line) and keeps the band, as G8 set
-  it, for another platform. Guard: `web/tests/scripts/parityGolden.test.ts`.
+  it, for another platform. Guarded by a test in the host.
 - **Then tightened four times more, after change audits showed both still had holes.**
   Each round of reading Markdown more closely left another place to hide text, finding
   code spans included, so the LEDGER check now reads the raw text of the whole section
@@ -1739,20 +1742,20 @@ divergence stands. `@upstream` moved with `ThrustCurveMotor.java` to `a2bfc3eb53
 Shim re-reviewed and blessed in `SHIMS.txt`: upstream's `ApplicationPreferences`
 added `EXCLUDED_MOTOR_SOURCES_KEY` with `getExcludedMotorSources` and
 `setExcludedMotorSources`, the desktop motor source filter's setting. Nothing in the
-kernel or the app calls them, so the shim needs no change.
+kernel or the host calls them, so the shim needs no change.
 
-No example file changed upstream. `sync:examples` re-synced them at this pin: the 16 files
+No example file changed upstream. The host's example sync re-synced them at this pin: the 16 files
 are byte-identical inside, and the index names the new ref. The `.ork` loader
-and saver are unchanged, so the app's own file code needs nothing. The desktop 3D
+and saver are unchanged, so the host's own file code needs nothing. The desktop 3D
 decal fixes (decal box without the tab, right side at minus u, plus z as the outside
-face) match what `rocket3d/rocketPieces.ts` already draws. `core/build.gradle`, which
+face) match what the host's 3D view already draws. `core/build.gradle`, which
 the reference harness reads, is unchanged.
 
 - **Golden:** no value moved; all 407 lines bit-identical on the recording platform.
 - **Parity:** JS and WASM agree with the JVM on all 407 lines.
 - **Reference:** the 4 fixtures agree with pristine upstream at this pin.
 - **Validation:** classic 13/135 and supersonic 61/135, both at their floors.
-- **Catalogs:** `check:digests` against the new build: all 5228 parts and 1068 of
+- **Catalogs:** the host's catalog digest check against the new build: all 5228 parts and 1068 of
   1156 motors carry digests, above every floor.
 
 ## One bless, and shims need a LEDGER entry - 2026-12-01
@@ -1800,8 +1803,7 @@ neither baseline holds a `removed` line and no fingerprint moved.
 
 The declaration scanner (`extract/shimTrack.mjs`) also reads the package from code
 rather than comments, ends a text block only at an unescaped triple quote, and does so
-in linear time when a text block is left unclosed. Guards:
-`web/tests/scripts/shimTrack.test.ts` and `web/tests/scripts/removals.test.ts`.
+in linear time when a text block is left unclosed. Guarded by tests in the host.
 
 ## The patch and shim lists are fingerprinted - 2026-12-01
 
@@ -1817,3 +1819,9 @@ A patch or shim that leaves, or joins, by any route, moves one of them. A list t
 returns to an earlier set gets that set's fingerprint back, so a removal that undoes an
 addition is caught by its `removed` line when it goes through a bless, and otherwise
 by review of the baseline diff.
+
+## Application shim comment names no host file - 2026-12-12
+
+- `src/shims/java/info/openrocket/core/startup/Application.java` (our shim) `69eae494991d`. WHY: only the
+  Javadoc on `getTranslator` changed, to say hosts parse the bare DebugTranslator's `[Key]` form to localize
+  warnings instead of naming one host's file. No code changed and upstream's `Application.java` is unchanged.

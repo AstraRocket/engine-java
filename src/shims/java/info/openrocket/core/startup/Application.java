@@ -53,7 +53,7 @@ public final class Application {
         return false;
     }
 
-    /** Deliberately a bare DebugTranslator: web/src/services/app/warningText.ts parses its [Key] form. */
+    /** Deliberately a bare DebugTranslator: hosts parse its [Key] form to localize warnings. */
     public static Translator getTranslator() {
         return TRANSLATOR;
     }

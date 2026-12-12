@@ -1,0 +1,86 @@
+name: release
+
+# A push to master releases package.json's version when no release v<version> exists yet: bumping the version is
+# the release. The release creates the tag. Run it by hand to retry one that failed.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # build-engine.mjs passes --no-daemon to Gradle when CI is set.
+  CI: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # The TeaVM build of both targets can take several minutes on a clean runner.
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Assets are published at releases/download/v<version>/<name>, so the tag is v + package.json's version.
+      - name: Is this version released?
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "v$version is already released; nothing to do."
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.version.outputs.released == 'false'
+        with:
+          node-version: 24
+
+      # build.gradle pins the toolchain vendor to Adoptium.
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        if: steps.version.outputs.released == 'false'
+        with:
+          distribution: temurin
+          java-version: '21.0.12'
+
+      - name: Build the engine into dist/
+        if: steps.version.outputs.released == 'false'
+        run: node build-engine.mjs
+
+      - name: Add UPSTREAM and SHA256SUMS
+        if: steps.version.outputs.released == 'false'
+        working-directory: dist
+        run: |
+          cp ../extract/UPSTREAM UPSTREAM
+          sha256sum openrocket-engine.mjs openrocket-engine.wasm openrocket-engine.wasm-runtime.js UPSTREAM > SHA256SUMS
+          cat SHA256SUMS
+
+      # Asset names are part of the release: do not rename them.
+      - name: Create the GitHub release and its tag
+        if: steps.version.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            dist/openrocket-engine.mjs \
+            dist/openrocket-engine.wasm \
+            dist/openrocket-engine.wasm-runtime.js \
+            dist/UPSTREAM \
+            dist/SHA256SUMS \
+            --title "$TAG" \
+            --notes "OpenRocket engine $TAG, built by TeaVM from $GITHUB_SHA. UPSTREAM names the OpenRocket commit it is extracted from; SHA256SUMS covers the other four assets."

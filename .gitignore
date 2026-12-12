@@ -19,3 +19,6 @@ reference/build/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Build outputs (node build-engine.mjs); published as release assets, never committed.
+/dist/
