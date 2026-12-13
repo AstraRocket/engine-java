@@ -10,12 +10,20 @@
 # somebody's disk. It was, once. Record the ref instead.
 #
 # Reviewing means: clone or fetch the repo, diff `ref` below against their
-# current head, and look at engine-java/ only. Their packages/app and
+# current head, and look at engine-java/ and validation/. Their packages/app and
 # packages/engine are a separate application that shares none of our code, and
 # the bulk of any delta will be there. What reaches us is
 # engine-java/patches/, engine-java/src/, and patches/LEDGER.md as the
-# explanation of them. Then move the ref here and say in review what was taken
-# and what was skipped.
+# explanation of them, and validation/anchors.json, validation/fixtures/ and
+# validation/digitize/, which our validation/ carries whole (see its README):
+# copy a changed set over, keep our `_expect` pins, re-record them and rebase
+# validation/floors.json. Then move the ref here and say in review what was
+# taken and what was skipped.
+#
+# A check that the shared aero matches: our validation/score.mjs run on their
+# committed engine build (packages/engine/vendor/orkengine.mjs, which names its
+# sweep getDragSweep) reproduces their published scores. Any row that differs
+# from ours is a difference between the engines.
 #
 # The CARVE-IN commit is not recorded and cannot be recovered: the extensions
 # were brought over around 2026-08-22 (the timestamps in the host's RASAero diffs)
@@ -664,7 +672,82 @@
 # and .CDX1 saves, chart keyboard controls, recovery sizing, print planning,
 # autosave, offline copy and their deploy and catalogue tooling, all their own
 # features.
+#
+# 2026-12-12: reviewed 4fa8ede4 through e11607a1 (v0.231 to v0.237,
+# 2026-12-08 to 2026-12-12), 79 commits, 292 files, by git diff. Three
+# engine-java commits (13cf8d09, 4a1134a4, 674080b5), all their v0.235 aero.
+#
+# TAKEN, SUPERSONIC BASE FLOOR (their C1): from Mach 1.3 to 4.0 inclusive,
+# with Kbf or the supersonic model on, the base coefficient is the greater of
+# its value and NASA TR R-100 Fig. 3's turbulent base-pressure magnitude. Ours
+# is in RASAeroDragCalculator.effectiveBaseCD (they patch BarrowmanCalculator,
+# which we do not), the same shared source for bases, steps, blunt trailing
+# edges, tube fins and lugs. See patches/LEDGER.md.
+#
+# TAKEN, TWO-EDGE FIN SWEEP RELIEF and KBF SECTION SWEEP: FinSetCalc weights
+# the forward and aft face families by their own edges' sweeps (a new
+# cosGammaTrail), for the unnamed airfoil and every named section, under Kbf
+# as well as the supersonic model. NOT TAKEN: their per-rocket research
+# switches (setExperimentalSupersonicBase, setExperimentalSweepWave,
+# setExperimentalKbfSectionSweep) and the OrkEngine bridge setters. Ours has
+# the new laws only; there is no old law to switch back to, and no Hybrid
+# model to carry them through.
+#
+# TAKEN, COMMENTS: the M3.5 friction fade's target is an engineering fit, not
+# Van Driest II; the supersonic nose CNa slopes are an empirical fit, not
+# bracketed by theory.
+#
+# Effect: the parity golden moved the supersonic base drag at Mach 2 and 4.
+# On the old 135-point anchors the supersonic scorecard read 60, from 61.
+#
+# TAKEN, VALIDATION: our validation/ was still their anchor set of August 2026,
+# 135 gate points and 4 fixtures; theirs is 178 points and 28 fixtures (the
+# ARCAS cells re-derived from Rogers' CDX1, fins-off and sharp-airfoil cells,
+# RM A53D02, the NASA TR R-100 afterbody and boattail cells, per-point
+# tolerances on the TN D-4013 tested Machs, HB-2 on its drawing contour). No
+# earlier review looked at validation/. Their anchors.json, fixtures/ and
+# digitize/ are carried whole now, and score.mjs scores what theirs scores
+# (cdAfterbody, cdDelta, per-point tolerances, the Kbf model). Ours: classic
+# 29, Kbf 40, supersonic 70 of 178, the new floors. Theirs on their own
+# engine, with our harness: 15, 45, 79, their published figures.
+#
+# TAKEN AFTER THE SCORE CHECK: run on both engines with the same harness,
+# their Kbf + supersonic scored 79 of 178 and our MMRocket model 70. Their
+# shared-Java changes that no review here caught, ported to FinSetCalc:
+# the Row 75 afterbody walk in station order (2026-10-08) and the board row 88
+# supersonic fin CNa bridge, whose top is sqrt(1 + 1/AR^2) clamped to Mach 1.2
+# to 1.5, on the analytic branch's value and slope. Ours then scored 78.
+#
+# NOT TAKEN, KBF ALONE: board row 87 in SymmetricComponentCalc (Fleeman nose
+# wave drag and a desktop subsonic floor under Kbf without the supersonic
+# model). The MMRocket model flies Kbf with the supersonic model, where our
+# Fleeman branch already applies, and Kbf alone is no longer gated.
+#
+# RULE (decided 2026-12-12): where upstream OpenRocket and mmrocket-sim
+# disagree, upstream wins with the flags off and mmrocket-sim wins under the
+# MMRocket model's flags.
+#
+# TAKEN UNDER THAT RULE: upstream gives a tangent ogive a zero slope and every
+# ogive the wave drag of a cone of the same length and base; theirs measures
+# the joint slope. With Kbf or the supersonic model on, ours now takes theirs.
+# It was the last point, HB-2's zero-lift CD at Mach 2 (its ogive shoulder
+# fairing), now 1.0910 as theirs. Row 89, the stubby-nose floor reaching
+# ogive noses at every tabulated Mach, taken under the same flags. Ours scores
+# 79, as theirs.
+#
+# NOZZLES: their measured exits for Loki L1040LR (0.03175 to 0.03363 m),
+# L2050LW and M1378LR, re-synced with the host's nozzle-exit sync.
+#
+# NOT TAKEN, CURVE FILES: their curated preferred thrust curves for 25 motors
+# and the withheld RATT K600TR-P file. We fly ThrustCurve's data as published;
+# a wrong file is for ThrustCurve to correct (decided 2026-12-12).
+#
+# NOT APPLICABLE: their delay policy and purchase names, the length-aware
+# under-stable floor for short rockets, weather receipts and search, saved and
+# recorded flights, short-bed print splits, weighed .ork files and local EX
+# motor makers, catalogue notices and curve file dates, the curve cache, their
+# /describe API and its deploy, all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = 4fa8ede4dc45649cde1f3d601511130f0c0e99b6
-version = 0.230
-dated   = 2026-12-08
+ref     = e11607a17665ca7a543f73edbb377fec90502799
+version = 0.237
+dated   = 2026-12-12

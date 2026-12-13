@@ -46,5 +46,5 @@ jobs:
       - name: Aero scorecard floors (classic)
         run: npm run validate -- --check-floors
 
-      - name: Aero scorecard floors (supersonic)
-        run: npm run validate:supersonic -- --check-floors
+      - name: Aero scorecard floors (MMRocket)
+        run: npm run validate:mmrocket -- --check-floors

@@ -57,15 +57,24 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 	private final double planformArea, planformCenter;
 	private final double wetArea;
 	private final double sinphi;
+	/**
+	 * PATCH (RASAero): the surface slope over the aft 1 % of the shape, measured for
+	 * every shape, the tangent ogive included. Upstream sets a tangent ogive's
+	 * `sinphi` to zero and builds every ogive's wave drag from a cone of the same
+	 * length and base; with Kbf or the supersonic model on, an ogive takes this
+	 * measured joint slope for both instead, as mmrocket-sim's model does.
+	 */
+	private final double jointSinphi;
 
 	/**
 	 * PATCH (RASAero, see engine-java/patches/LEDGER.md):
 	 * opt-in supersonic aerodynamics. When enabled, a nose component's CNa
 	 * grows with Mach above M1 instead of staying frozen at the slender-body
 	 * value: CNa(M) = CNa_slender * (1 + g*(min(M,5)-1)), with g per nose
-	 * shape (0.10 conical, 0.07 ogive-class). The slopes are bracketed by
-	 * exact Taylor-Maccoll cone / ogive theory (Sims NASA SP-3004 class
-	 * values reach ~1.2-1.4x slender by M4-5) and calibrated against the
+	 * shape (0.10 conical, 0.07 ogive-class). The slopes are an empirical
+	 * fit, NOT bracketed by theory: tangent-cone theory gives only about
+	 * 1.01-1.03x slender, and X-653's bare cone measures 0.86x. Calibrated
+	 * against the
 	 * ARCAS (TN D-4013/D-4014) and Basic Finner (DREV-TM-9703) CP/CNa
 	 * anchors - see validation/score.mjs and validation/anchors.json.
 	 * Transitions/boattails keep slender CNa values; their supersonic model is
@@ -87,6 +96,19 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 	 * bit-identical to upstream. See applyStubbyNoseFloor.
 	 */
 	private boolean stubbyNoseFloor = false;
+
+	/** PATCH (RASAero): the Rogers Kbf model, which selects the joint slope (jointSinphi). */
+	private boolean rogersKbf = false;
+
+	/** PATCH (RASAero): enable the Rogers Kbf model. */
+	public void setRogersKbf(boolean enabled) {
+		this.rogersKbf = enabled;
+	}
+
+	/** PATCH (RASAero): the slope the wave drag is built from: upstream's flag off, the joint slope with either model. */
+	private double waveSinphi() {
+		return (rogersKbf || supersonicAero) ? jointSinphi : sinphi;
+	}
 
 	/** PATCH (stubby-nose floor): enable the stubby-nose subsonic pressure-drag floor. */
 	public void setStubbyNoseFloor(boolean enabled) {
@@ -129,12 +151,14 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 			param = 0;
 			frontalArea = 0;
 			sinphi = 0;
+			jointSinphi = 0;
 		} else if (component instanceof Transition) {
 			shape = ((Transition) component).getShapeType();
 			param = ((Transition) component).getShapeParameter();
 			frontalArea = Math.abs(Math.PI * (foreRadius * foreRadius - aftRadius * aftRadius));
 
 			double r = component.getRadius(0.99 * length);
+			jointSinphi = (aftRadius - r) / MathUtil.hypot(aftRadius - r, 0.01 * length);
 			if (shape.equals(Transition.Shape.OGIVE) && param == 1.0) {
 				sinphi = 0; // special case: tangent ogive
 			} else {
@@ -367,8 +391,8 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 				if (t > 0) {
 					coeff = 2.1 * (1 - t) + stagnationCpMax(mach) * t;
 				}
-				cd = analyticMul * (coeff * pow2(sinphi) +
-						0.5 * sinphi / MathUtil.safeSqrt(mach * mach - 1));
+				double s = waveSinphi();
+				cd = analyticMul * (coeff * pow2(s) + 0.5 * s / MathUtil.safeSqrt(mach * mach - 1));
 			} else {
 				cd = interpolator.getValue(mEnd) *
 						(1.59 + 1.83 / (mach * mach)) / (1.59 + 1.83 / (mEnd * mEnd));
@@ -558,6 +582,14 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 					interpolator = calculateFleemanNoseInterpolator();
 					break;
 				}
+				// PATCH (RASAero): with either model, mmrocket-sim's joint-angle
+				// branch (jointSinphi), for nose ogives and transitions alike.
+				if (rogersKbf || supersonicAero) {
+					interpolator = calculateOgiveNoseInterpolator(param, jointSinphi);
+					analyticNose = true;
+					analyticMul = 0.72 * pow2(param - 0.5) + 0.82;
+					break;
+				}
 				// Ogives follow the wave drag of a cone with the same length and base diameter,
 				// not that of the joint angle (sinphi)
 				interpolator = calculateOgiveNoseInterpolator(param,
@@ -658,7 +690,7 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 		double min = interpolator.getXPoints()[0];
 		double minValue = interpolator.getValue(min);
 
-		double cdMach0 = 0.8 * pow2(sinphi);
+		double cdMach0 = 0.8 * pow2(waveSinphi());
 		double minDeriv = (interpolator.getValue(min + 0.01) - minValue) / 0.01;
 
 		// PATCH (stubby-nose floor): upstream has three early `return`s here
@@ -678,7 +710,10 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 			}
 		}
 
-		applyStubbyNoseFloor(interpolator, min, tableShape);
+		// PATCH (RASAero): with Kbf or the supersonic model on, an OGIVE nose takes
+		// the floor too, at every tabulated Mach (mmrocket-sim's stubby ogive).
+		applyStubbyNoseFloor(interpolator, min, tableShape,
+				shape == Transition.Shape.OGIVE && (rogersKbf || supersonicAero));
 	}
 
 	/**
@@ -718,8 +753,9 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 	 * this a third physics flag hiding behind the two documented ones. The
 	 * classic model stays bit-identical to desktop with it off.
 	 */
-	private void applyStubbyNoseFloor(LinearInterpolator interpolator, double min, boolean tableShape) {
-		if (!tableShape || !isNoseShape) {
+	private void applyStubbyNoseFloor(LinearInterpolator interpolator, double min, boolean tableShape,
+			boolean ogiveShape) {
+		if (!(tableShape || ogiveShape) || !isNoseShape) {
 			return;
 		}
 		if (!stubbyNoseFloor) {
@@ -744,6 +780,17 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 		}
 		if (interpolator.getValue(min) < floor) {
 			interpolator.addPoint(min, floor);
+		}
+		// PATCH (RASAero): a tangent ogive's curve is built from its near-zero joint
+		// slope at every Mach, so for an ogive the floor holds at every tabulated
+		// point, not only below the first; a tangent ogive at L/D 0.5 is the
+		// hemisphere the floor was set against.
+		if (ogiveShape) {
+			for (double m : interpolator.getXPoints()) {
+				if (interpolator.getValue(m) < floor) {
+					interpolator.addPoint(m, floor);
+				}
+			}
 		}
 	}
 

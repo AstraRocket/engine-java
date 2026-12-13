@@ -21,7 +21,7 @@ engine-java/
   package.json            no deps, nothing to install, just named `npm run` entry points
   build-engine.mjs        one-step build into dist/  (both targets; --js / --wasm for one)
   dist/                   the build outputs (gitignored); a release publishes them
-  .github/workflows/      ci.yml (the checks, on pull requests and pushes) + release.yml (tag v<version> → GitHub release)
+  .github/workflows/      ci.yml (the checks, on pull requests) + release.yml (a new version on master → GitHub release v<version>)
   build-openrocket.mjs    desktop OpenRocket, unmodified, at extract/UPSTREAM, into .openrocket-build (see "Build")
   extract/                  extract.mjs + manifest.txt: regenerate src/java/ from OpenRocket
   patches/                22 full-file OVERRIDES of OpenRocket sources (why each, in the file header)
@@ -138,7 +138,7 @@ A delta of 0 fails `--check` and `--bless` refuses it; delete the patch.
 
 Comparing `src/java` to the patch also can never see upstream moving underneath; the per-patch numbers and upstream hashes are what surface that on an upgrade.
 
-`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request and on every push to `dev` and `master` (`.github/workflows/ci.yml`), and so does `npm run audit`.
+`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request into `dev` or `master` (`.github/workflows/ci.yml`), and so does `npm run audit`.
 
 **At build time nothing is applied**: `src/java/` is committed already in its final state, so Gradle just compiles it. Extraction is a deliberate step you run only on an OpenRocket upgrade (then re-audit each `patches/` file against the new upstream).
 
@@ -156,7 +156,7 @@ npm run build:wasm     # WASM-GC only
 npm run parity         # both targets vs the JVM reference
 npm run parity:js      # JS only          npm run parity:wasm   # WASM-GC only
 npm run parity:golden  # rewrite golden.txt (deliberate physics changes only)
-npm run validate       # aero scorecard   npm run validate:supersonic / :strict (fails today by design)
+npm run validate       # aero scorecard   npm run validate:mmrocket / :strict (fails today by design)
 npm run extract          # regenerate src/java/ from the pinned upstream (fetched itself) plus patches/
 npm run extract:check    # no arguments: fetches the pinned upstream itself
 npm run extract:bless    # after extract:check, and after reviewing each patch and shim pair it flagged: re-record
@@ -227,4 +227,4 @@ They are at `https://github.com/AstraRocket/engine-java/releases/download/v<vers
 ## Tests
 
 - **Parity test**: `node test/parity/parity.mjs`. Compiles `ParityMain` to the JVM and to BOTH TeaVM targets (JS and WASM-GC), runs the same battery of scenarios on each, and requires static values to be bit-identical (1e-13 relative, for JS `Math` ULP noise) and time-integrated flight lines to agree within 5e-3 relative (1e-2 in gusty wind). Both targets are checked by default because both ship, and they share the one JVM reference; `--js` / `--wasm` narrow it to one. This proves the browser build matches the reference JVM. Self-contained: it builds the engine into `dist/` (`build-engine.mjs`, the same step as `npm run build`), then runs THOSE files, the ones a release ships and the app loads, through `runParity()`, against the JVM running the same scenarios. Pass `--expect-lines <n>` to also require the golden to hold exactly that many values, as `npm run audit` does. It also checks every value against `test/parity/golden.txt`, so a change that moves a NUMBER is caught even when both targets still agree with each other. On the platform the golden was recorded on (its `# recorded on:` line: OS, architecture, and the vendor and runtime version of the JVM `parityJvm` ran on, which that task prints), every value has to match exactly; only on another platform do flight lines get a band (3e-3 relative, 6e-3 in gusty wind) for cross-OS drift (`test/parity/lineMatch.mjs`). The golden's sha256 covers that line (`test/parity/golden.mjs`, format v2); a v1 golden, or a run whose `parityJvm` prints no identity line, fails. `npm run parity:golden` rewrites it, and is for deliberate changes only. Note the last column of each `*.info` row is the WARNING COUNT, not a physical quantity: it moves whenever the set of warnings a design raises changes, which is a legitimate golden update rather than drifted physics.
-- **Aero validation**: `node validation/score.mjs [--supersonic]`. Scores the drag/CP/CNα sweep against published wind-tunnel anchors (ARCAS, Basic Finner, HB-2). Classic Barrowman degrades above Mach 1 (CP frozen); the opt-in supersonic model closes much of that gap, which is the reason the extensions exist.
+- **Aero validation**: `node validation/score.mjs [--mmrocket]`. Scores the drag/CP/CNα sweep against published wind-tunnel anchors (ARCAS, Basic Finner, HB-2). Classic Barrowman degrades above Mach 1 (CP frozen); the opt-in MMRocket model (Rogers Kbf, supersonic aero and the stubby-nose floor) closes much of that gap, which is the reason the extensions exist.

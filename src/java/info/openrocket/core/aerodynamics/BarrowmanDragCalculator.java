@@ -520,8 +520,8 @@ public class BarrowmanDragCalculator implements DragCalculator {
 
 	/**
 	 * The turbulent skin-friction compressibility factor above M0.9. Default:
-	 * the stock {@code 1/(1+0.15 M^2)^0.58} fit (Van Driest II to ~M4). The
-	 * RASAero subclass fades to the adiabatic-wall VD-II fit at high Mach.
+	 * the stock {@code 1/(1+0.15 M^2)^0.58} fit. The RASAero subclass fades it
+	 * into a second engineering fit above M3.5.
 	 */
 	protected double turbulentCompressibility(double mach) {
 		return 1 / Math.pow(1 + 0.15 * pow2(mach), 0.58);

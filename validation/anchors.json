@@ -1,12 +1,21 @@
 {
   "_readme": [
-    "Machine-readable validation anchors. Tolerances and caveats are in the per-series fields below; each dataset's published source is named in its fixture and in the scorecards. The research write-up they were derived from is not committed to this repo.",
-    "Scored by validation/score.mjs. Each series: quantity is one of cd | cpPctL | cpOverL | cnaPerRad | cnaPerDeg.",
+    "GATE REVISION 2026-11-15 (row 91, 191 -> 178 gates): cd-transonic-tunnel on arcas-short, its sharp-airfoil copy and arcas-long gates only TN D-4013 p.4 tested Machs. Thirteen unchanged between-test reads move to cd-transonic-fairing (gate false); the seventeen tested points receive per-point report-derived RSS budgets, rounded upward, all tighter than the old +/-0.03. No anchor value, fixture or kernel changes. See scorecard-finson-gates-2026-11-15.md and digitize/d4013-finson-budget.mjs.",
+    "cdAfterbody = fixture pressure CD - nose-only pressure CD + fixture base CD; cylindrical afterbodies contribute base CD only. Coefficients use kernel max-diameter area, then refAreaScale. R-100 Figure 13(a), added 2026-10-07: six informational points, no gate changes; friction excluded, ISA sea level acceptable. Equation (1) is not used.",
+    "Machine-readable validation anchors. Provenance, tolerances and caveats for each dataset are recorded in the project's research notes; every anchor cites its source report below.",
+    "Scored by validation/score.mjs. Each series: quantity is one of cd | cdAfterbody | cdDelta | cpPctL | cpOverL | cnaPerRad | cnaPerDeg.",
+    "cdDelta = this cell's fixture total CD minus the series' referenceFixture total CD at the same Mach, both swept with the same flags and conditions; it scores a measured configuration-minus-configuration increment. A point may carry its own tolerance as a third element [mach, value, tol], which then overrides the series tol/relTol.",
     "cd series carry base: 'included' (compare kernel total CD) or 'excluded' (compare kernel total minus base CD) to match each dataset's accounting.",
     "tol is absolute in the anchor's unit; relTol is relative (fraction of the anchor value); gate=false series are informational (reported, never counted).",
     "gateMinMach/gateMaxMach restrict which points count toward the gate; outside points report as info.",
     "refAreaScale converts kernel-referenced coefficients (max body diameter area) to the dataset's reference area (kernel value x scale).",
-    "Re matching: fixtures MAY carry a machAlt table (Mach -> altitude m) which the sweep uses to evaluate each point at tunnel-matched Reynolds number (ARCAS carries RASAero's own Mach-Alt table). Fixtures WITHOUT machAlt (basic-finner, hb2) still sweep at ISA sea level - expect a friction-CD bias there, worst subsonic."
+    "Re matching: fixtures MAY carry a machAlt table (Mach -> altitude m) which the sweep uses to evaluate each point at tunnel-matched Reynolds number (ARCAS and rma53d02 carry the Mach-Alt tables from Rogers' own CDX1 files). Fixtures WITHOUT machAlt (basic-finner, hb2) still sweep at ISA sea level - expect a friction-CD bias there, worst subsonic.",
+    "ANCHOR REVISION 2026-08-25: the two ARCAS fixtures were re-derived from Chuck Rogers' own ARCAS-Long CDX1 reconciled against the TN D-4013/D-4014 drawings (boattail rear dia 1.470 -> 1.308 in (D-4014 Detail A's dimensioned cone-base radius 0.654; the 0.053-in reflexed lip flaring to 1.470 D is excluded per RASAero - see arcas-short.json _notes conflict 1; this string said 1.28, an intermediate value no fixture ever used, until 2026-09-21), fin thickness 0.150 -> 0.123 in, tip chord 2.09 -> 2.165 in, true double-wedge section replacing the 'airfoil' placeholder, fins at their true station instead of flush) - see the fixture _notes for the per-conflict rulings. Anchor VALUES are unchanged; the fixture geometry now matches what the app's importCdx1 produces on his file. The rma53d02 cell was added the same day: its cd0-freeflight series is MEASURED free-flight data (gated); its cd-rasaero-reference series is ANOTHER CODE'S PREDICTION and must never gate.",
+    "FINS-OFF CELLS ADDED 2026-08-25 (164 -> 166 gates): arcas-short-finsoff / arcas-long-finsoff gate the TN D-4013 FINS-OFF (body only) tunnel CD at M0.60, one point each. They exist because until now only the fins-on TOTAL was gated, so a body error and a fin error of opposite sign could cancel inside a passing row - and on this cell they were doing exactly that. The pair is a measurement of OUR BODY DRAG ALONE, and (by difference against the fins-on cell) of our FIN DRAG ALONE. Scorecard: scorecard-finsoff-2026-08-25.md.",
+    "FINS-OFF CELLS EXPANDED THE SAME DAY (166 -> 175 gates): NASA TN D-4013 itself was retrieved from NTRS and its Figures 11 and 12 digitized off the report's own page scans, replacing the two quoted single-point figure reads with the whole measured curve at every Mach the report actually tested - 6 gated points on the short model, 5 on the long, at a tolerance (+/-0.008) now derived from the report's OWN stated accuracies instead of a curve-read band, plus gate:false fairing and prior-reader series. The old M0.60 gates are superseded, not kept: same Mach, better-sourced value, tighter tolerance, and in both cells the new value is the less flattering one. The base-drag panel (C_A,b) was digitized too, its sign convention established from the report and demonstrated against the report's own C_p,b figures, and then deliberately NOT gated because the measured base is sting-dominated (it reads as base THRUST subsonically). Full accounting: scorecard-finsoff-figs-2026-08-25.md.",
+    "ANCHOR REVISION 2026-08-29 (175 -> 191 gates): arcas-short-nosection added - the sharp-airfoil leading-edge cell the 2026-08-27 scorecard recorded as owed. Identical geometry to arcas-short with the three airfoil-section extension tags deleted, i.e. the desktop-import path, which takes the v0.075 sharp-airfoil branch every other finned fixture short-circuits past (classic never reaches it, so classic rows duplicate the parent bit-for-bit). Anchor values and tolerances copied VERBATIM from arcas-short - same measurement, same stated accuracy, so the never-widen rule is satisfied by construction. Only the two CD series ride along: the section fields feed pressure CD only, so the CP series would gate identical numbers twice, and cd-rasaero-parity is omitted because RASAero predicted the true-section article. Scorecard: scorecard-nosection-2026-08-29.md.",
+    "SUBSONIC CP ADDED 2026-10-11 (gates unchanged at 191; board row 85): arcas-short / arcas-long carry the TN D-4013 fins-on x_cp at M0.60/0.80/0.90 as gate:false cp-subsonic-tunnel-* series, one per independent read of the report figure (Rogers' deck, the project's 2026-08-03 eyeball read - Short only - and a 2026-10-11 pixel read of the NTRS scan). The reads differ by up to 1.8 %L on the Short model and 0.3 %L on the Long, so each is reported, none gated. They are the only subsonic CP measurement in the harness and they bear on the default model: at M0.60 Rogers Kbf sits 4.4-5.8 %L (0.8-1.1 caliber) aft of every read, Classic 0.0-1.6 %L. Scorecard: scorecard-subsonic-cp-2026-10-11.md.",
+    "FINS-ON CURVES RE-READ 2026-10-11 (night; gates unchanged at 191): the cd-transonic-tunnel values of arcas-short / arcas-long (and the verbatim copy in arcas-short-nosection) were a 2026-08 read of the TN D-4013 curves as reproduced in Rogers' comparison deck, and lay below the curve all through the drag rise. Re-read off the NTRS scan by validation/digitize/read-d4013-ca.py (read uncertainty +/-0.004) and replaced only where the read differs by more than that AND a second method agrees (the TRF reproduction of the same figure; the report's own alpha=0 data, Fig 7(a)/9(a) C_A plus Fig 3/5 C_p,b x A_b/S). Short: 4 of 10 points; Long: 8 of 10. Tolerances untouched. Classic 13 -> 11, Kbf 41 -> 38, Supersonic 86 -> 80, Hybrid 82 -> 80. Scorecard: scorecard-finson-reread-2026-10-11.md."
   ],
   "arcas-short": {
     "fixture": "arcas-short.json",
@@ -21,9 +30,14 @@
         "points": [[1.49, 0.532], [1.8, 0.470], [2.29, 0.376], [2.95, 0.300], [3.95, 0.223], [4.65, 0.198]]
       },
       {
-        "id": "cd-transonic-tunnel", "quantity": "cd", "base": "excluded", "gate": true, "tol": 0.03,
-        "source": "TN D-4013 CA,corr fins-on dF=0 (corrected to free-stream base pressure => base excluded)",
-        "points": [[0.6, 0.295], [0.7, 0.300], [0.8, 0.309], [0.9, 0.350], [0.95, 0.46], [1.0, 0.683], [1.05, 0.685], [1.1, 0.666], [1.15, 0.635], [1.2, 0.596]]
+        "id": "cd-transonic-tunnel", "quantity": "cd", "base": "excluded", "gate": true,
+        "source": "TN D-4013 Fig 11 CA,corr fins-on dF=0 (corrected to free-stream base pressure => base excluded). RE-READ 2026-10-11 off the NTRS report scan by validation/digitize/read-d4013-ca.py (scorecard-finson-reread-2026-10-11.md): M0.70/0.80/0.90/0.95 REPLACED. They were 0.300/0.309/0.350/0.46, read in 2026-08 off the curve as reproduced in Rogers' comparison deck; the scan reads 0.3087/0.3295/0.4201/0.5658 (read uncertainty +/-0.004, the fins-off digitization term), and two other routes agree: the TRF reproduction of the same figure, read by the same code (0.3086/0.3294/0.4204/0.5673), and at the tested M0.80/0.90/0.95 the report's own alpha=0 data, Fig 7(a) C_A plus Fig 3 C_p,b x A_b/S 0.4225 (0.325/0.419/0.559, +/-0.006-0.009). The superseded values lay below the curve all through the drag rise. The other six points agree with the scan read to <=0.0035 and are unchanged. GATE REVISION 2026-11-15: only report-tested Machs (p.4); untested reads moved unchanged to cd-transonic-fairing (gate false). Third element = point tolerance, computed by validation/digitize/d4013-finson-budget.mjs: RSS of C_A +/-0.004, C_p,b +/-0.01 x A_b/S 0.4225, digitization +/-0.004, and Mach +/-0.003 x local slope; rounded UP to 0.001 as scorecard-finsoff-figs-2026-08-25.md section 3.1. Local slope = larger absolute adjacent secant on the full unchanged anchor curve including fairing reads, one-sided at endpoints. All budgets tighten the old +/-0.03; see scorecard-finson-gates-2026-11-15.md.",
+        "points": [[0.6, 0.295, 0.008], [0.8, 0.3295, 0.008], [0.9, 0.4201, 0.012], [0.95, 0.5658, 0.012], [1, 0.683, 0.01], [1.2, 0.596, 0.008]]
+      },
+      {
+        "id": "cd-transonic-fairing", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.03,
+        "source": "THE SAME CURVE, READ BETWEEN THE TEST POINTS - info only, never gated: these Mach numbers were not tested (TN D-4013 p.4); the curve there is the report draftsman's fairing, not a measurement. Same field and fairing-series convention as cd0-finsoff-fairing. M0.95 was tested only on Short. Anchor values unchanged; the old +/-0.03 curve-read band is retained for information only.",
+        "points": [[0.7, 0.3087], [1.05, 0.685], [1.1, 0.666], [1.15, 0.635]]
       },
       {
         "id": "cp-supersonic-tunnel", "quantity": "cpPctL", "gate": true, "tol": 2.0, "gateMaxMach": 3.5,
@@ -34,6 +48,83 @@
         "id": "cd-rasaero-parity", "quantity": "cd", "base": "included", "gate": false, "tol": 0.02,
         "source": "RASAero II curve reads p17 (+/-0.01, Re-matched via Mach-Alt) - parity tracking only",
         "points": [[0.3, 0.280], [0.5, 0.291], [0.8, 0.304], [0.9, 0.319], [1.05, 0.552], [1.15, 0.575], [1.5, 0.465], [2.0, 0.385], [2.5, 0.330], [3.0, 0.295], [3.5, 0.263], [4.0, 0.240], [4.63, 0.214], [5.0, 0.207]]
+      },
+      {
+        "id": "cp-subsonic-tunnel-deckread", "quantity": "cpPctL", "gate": false, "tol": 0.5,
+        "source": "TN D-4013 Fig 11 x_cp, fins on dF=0, -2<=a<=2 deg, read off the wind-tunnel markers of Rogers' comparison deck slide 11 (markers +/-0.15 %L; validation-anchors-2026-08-03.md 1.4). INFORMATIONAL (added 2026-10-11, board row 85). Mach 0.60/0.80/0.90 only: the report tested no M0.70 or M0.85 (p.4). tol 0.5 %L = the report's stated accuracy (CN +/-0.03, Cm +/-0.05 about 70 %L, p.2 and p.4) carried through x_cp = 70 - (100/18.2) Cm/CN as slopes across its -2..+2 deg window, combined RSS, at the measured CNa 0.23/deg (Fig 7(b), M0.60): 0.47 %L. The three reads of this figure differ by up to 1.8 %L, more than that accuracy - read the three series together.",
+        "points": [[0.6, 75.7], [0.8, 72.6], [0.9, 70.4]]
+      },
+      {
+        "id": "cp-subsonic-tunnel-agentread", "quantity": "cpPctL", "gate": false, "tol": 0.5,
+        "source": "TN D-4013 Fig 11 x_cp, fins on dF=0, the project's own eyeball digitization of the report figure (validation-anchors-2026-08-03.md 1.4; the 2026-08-25 pixel pipeline matched it to ~1 %L, scorecard-finsoff-figs-2026-08-25.md 2.3(b)). INFORMATIONAL (2026-10-11, row 85). Machs and tol as cp-subsonic-tunnel-deckread.",
+        "points": [[0.6, 74.5], [0.8, 71.5], [0.9, 71.0]]
+      },
+      {
+        "id": "cp-subsonic-tunnel-scanread", "quantity": "cpPctL", "gate": false, "tol": 0.5,
+        "source": "TN D-4013 Fig 11 x_cp, fins on dF=0, pixel read of the NTRS page scan against the panel's own printed gridlines (validation/digitize/read-d4013-xcp.py; gridline fit rms 0.23 px = 0.02 %L, column spread <=0.5 %L). INFORMATIONAL (2026-10-11, row 85). Machs and tol as cp-subsonic-tunnel-deckread.",
+        "points": [[0.6, 74.6], [0.8, 70.82], [0.9, 71.52]]
+      }
+    ]
+  },
+  "arcas-short-finsoff": {
+    "fixture": "arcas-short-finsoff.json",
+    "refAreaScale": 1.0,
+    "maxMach": 1.3,
+    "machAlt": [[0.0, 0], [0.42, 0.3], [0.9, 7620], [1.05, 9296.4], [1.2, 10058.4], [1.5, 11277.6], [2.0, 13411.2], [4.0, 17983.2], [5.0, 19202.4]],
+    "_provenance": [
+      "TN D-4013 wind-tunnel run of the SAME model with the fins removed. Same report, same quantity and same accounting as the fins-on cd-transonic-tunnel series above: C_A,corr, the axial-force coefficient CORRECTED TO FREE-STREAM CONDITIONS AT THE MODEL BASE (=> base EXCLUDED), at alpha = 0 and roll angle 0, which at alpha = 0 is the drag coefficient. The report's own words (p.4): 'Axial-force data were not corrected to free-stream conditions at the model base, except for the summary data at a roll angle of 0 deg and an angle of attack of 0 deg' - figures 11 and 12 ARE that summary data (p.5).",
+      "SOURCE UPGRADED 2026-08-25: THE REPORT ITSELF, replacing a quoted single-point figure read. Until this revision the anchor was C. E. Rogers' read posted on TRF 197207 #9 (Short 0.225, Long 0.250), never independently confirmed. NASA TN D-4013 has now been retrieved from NTRS (https://ntrs.nasa.gov/api/citations/19670020050/downloads/19670020050.pdf, 64 pp., scanned) and its Figures 11 (short model) and 12 (long model) digitized directly off the report's own page images at their native 2368x3104 / 2352x3072 resolution - about 2.8x the linear resolution of the forum reproduction. Method, verification, every point and the scoring consequences: scorecard-finsoff-figs-2026-08-25.md.",
+      "DIGITIZATION METHOD, reproducible: (1) Mach axis by least squares over the 17 printed vertical gridlines M0.50..M1.30, fit residual 0.00015 (Fig 11) / 0.00010 (Fig 12) Mach; (2) DE-SKEW - Fig 11's scan is rotated ~0.56 deg, measured on its C_A,corr zero axis (a heavy line clean across the panel, no curve within 0.22 of it) which falls 11.3 px left to right with a 0.22 px linear-fit residual; every column is shifted before anything is measured, and without it the two ends of a curve are biased +/-0.004; (3) coefficient axis by least squares over the 17 printed C_A,corr gridlines 0.80..0.00, fit residual 0.00019 / 0.00024 in C_A (~0.3 px); (4) curves separated by a value envelope plus a printed-gridline mask applied ONLY where the grid is actually drawn - measured per column as the fraction of the 17 gridline rows carrying ink, which shows Fig 11 draws its coefficient grid over M<=0.65 only and Fig 12 over M>=1.10 only.",
+      "VERIFIED FOUR WAYS BEFORE USE. (a) The same pipeline run against a completely independent image - the forum reproduction of the same two figures, 834x1125, JPEG-blurred - agrees to rms 0.0010 and max 0.0032 over 14 Mach numbers on both configs. (b) At M0.60 there are now four reads of this curve: 0.2214 (this, report scan), 0.2216 (this, forum image), 0.222 (this project, 2026-08-03) and 0.225 (Rogers) for Short; 0.2491 / 0.2495 / 0.248 / 0.250 for Long. Total spread 0.0036 and 0.0020. (c) The same pipeline reading the x_cp panel of Fig 11 reproduces an earlier independent digitization of that same panel to ~1 %L at all ten Machs. (d) The digitized curves reproduce the report's own prose about their crossover - 'the long model has higher C_A,corr coefficients than the short model at Mach numbers from 0.60 to 0.975. At Mach numbers from 0.975 to 1.20, the short model has higher C_A,corr values' (pp.5-6) - the read crossover lands at M0.975 exactly.",
+      "TOLERANCE +/-0.008. TIGHTER than the +/-0.010 it replaces, and now derived from the REPORT'S OWN STATED ACCURACY instead of a curve-read band. Root-sum-square of: C_A +/-0.004 (report p.4 accuracy table); the base correction, C_p,b +/-0.01 (same table) x A_b/S = 0.4225 (Fig 1(b) dimensions the tail-cone base at 0.65 d) = +/-0.0042; digitization +/-0.004 (bounded by the 0.0036 max spread across the four independent reads above); Mach +/-0.003 (report) x the local curve slope, <= 0.0012 in the flat and plateau bands. RSS = 0.0072, rounded UP to 0.008. NEVER widen. One gated point - Short M1.00 - sits on a steep local gradient where the same budget would justify +/-0.011; it is deliberately left at +/-0.008, because tightening is always permitted and it changes no verdict there.",
+      "ONLY THE REPORT'S OWN TEST MACH NUMBERS ARE GATED. p.4: 'Both models were investigated at Mach numbers of 0.60, 0.80, 0.90, 1.00, and 1.20. The short model was also investigated at a Mach number of 0.95.' Everything between those is the draftsman's fairing through them, not a measurement - so it is carried in cd0-finsoff-fairing as gate:false, visible in every scorecard and never counted. That is why the short cell gates 6 points and the long cell 5.",
+      "CAVEAT ON THE GEOMETRY, PART 1: 'fins off' means the fins were taken off THIS model. The body keeps its 15-degree boat tail, so this is still not the plain-body (finless, NO-boat-tail) cell README lists as missing, and the fixture keeps the boat tail to match.",
+      "CAVEAT ON THE GEOMETRY, PART 2 - PREVIOUSLY OPEN, NOW RESOLVED FROM THE REPORT, AND IT IS ASYMMETRIC BETWEEN THE TWO CELLS. p.3: 'The fin anchors (fig. 1(b)) were used to plug the slots in the boattailed afterbody when the short model was investigated without fins, whereas the slots were plugged with balsa and faired flush with the model skin when the long model was investigated without fins.' So the SHORT fins-off article carries four un-faired fin anchors that no fixture models, and the LONG fins-off article is aerodynamically clean. The report attributes the short curve rising ABOVE the long one at M0.975-1.20 to exactly that (p.6: 'This trend is also attributed to the fin anchors, which were not flush with the model skin on the short model'). The bias is one-sided and in our disfavour - the short anchor value includes protuberance drag we do not model, so our short-model excess is UNDERSTATED. It is a known bias, not a measurement uncertainty, and the tolerance is NOT widened for it.",
+      "OTHER FACTS SETTLED BY HAVING THE REPORT. The models WERE boundary-layer tripped: 'In order to obtain turbulent flow over the model, a 0.25-cm-wide (0.10-in.) strip of No. 120 carborundum grains was affixed around the model 3.17 cm (1.25 in.) aft of the nose and 1.27 cm (0.5 in.) aft of the leading edge of each fin' (p.4). This closes the open question in scorecard-finsoff-2026-08-25.md section 5 item 3: the fully-turbulent friction assumption is the RIGHT one for this cell and cannot be blamed for our excess. Also: Re held at 9.8e6 per metre (3.0e6 per foot) through the Mach range; stagnation temperature 322 K; 1/2-scale models; 2.54-cm (1-in.) sting extending 29.21 cm aft of the base to a 19.2-deg half-angle flare; S is the maximum cross-sectional area of the body, the same reference our kernel uses.",
+      "THE BASE PANEL (C_A,b) IS DIGITIZED BUT DELIBERATELY NOT GATED. Convention established from the report and DEMONSTRATED, not guessed: C_A,b = base axial force / qS = -C_p,b x (A_b/S), i.e. the same sign convention as our kernel's powerOff.base, with C_A,corr = C_A - C_A,b. Demonstration on known points: Figures 3 (short) and 5 (long) plot C_p,b against alpha, and -C_p,b x 0.4225 reproduces both branches of the Fig 11/12 base panel to <= 0.004 - e.g. short model M0.91, predicted fins-on -0.0135 and fins-off -0.0304 against read -0.0128 and -0.0300; short M0.60 fins-off predicted -0.0275 against read -0.0293. That cross-check also fixes which branch is which, which the line styles alone cannot. IT IS NOT GATED because the measured base is a sting artefact rather than a free base: C_p,b is POSITIVE (base pressure ABOVE free stream) at alpha = 0 over M0.60-0.90, so the measured base axial force is a THRUST of 0.02-0.04 in CD, which our kernel cannot produce at any Mach and should not be asked to. The report says the same thing (p.5): 'The base axial-force coefficients were generally negative at Mach numbers less than 1.00 and were positive at a Mach number of 1.20. This trend is characteristic of boattailed afterbodies and is also associated with sting diameter and flare angle.' Digitized fins-off C_A,b for the record, short model: -0.029 (M0.60), -0.033 (0.65), -0.036 (0.70), -0.041 (0.75), -0.033 (0.90), -0.018 (0.95), -0.021 (1.00), -0.015 (1.10), +0.023 (1.15), +0.026 (1.20); long model: -0.024 (0.60), -0.024 (0.65), -0.026 (0.70), -0.031 (0.75), -0.039 (0.90), -0.037 (0.95), -0.022 (1.00), -0.028 (1.05), -0.031 (1.10), -0.036 (1.15), -0.042 (1.20). Read accuracy ~+/-0.005. Gating them would need a cdBase quantity in score.mjs; do not add one until there is a base measurement with no sting in it.",
+      "THERE IS NO FINS-OFF x_cp CURVE TO GATE. The Fig 11/12 legend lists 'Fins off' for the whole figure, but the x_cp panel draws only the delta_F = 0 and delta_F = 2 curves - checked blob by blob across both panels and both scans, never more than two curves at any Mach. A finless ARCAS body's CP sits around 40-50 %L, off the bottom of a panel that spans 70-90 %L.",
+      "maxMach is 1.3: TN D-4013 stops at M1.20 and there is no fins-off measurement above it anywhere in the anchor set - the fact that made the six ARCAS supersonic gates un-attributable to the fin term in scorecard-junction-2026-08-25.md."
+    ],
+    "series": [
+      {
+        "id": "cd0-finsoff-tunnel", "quantity": "cd", "base": "excluded", "gate": true, "tol": 0.008,
+        "source": "NASA TN D-4013 Figure 11, FINS OFF (body only) C_A,corr at alpha=0, roll 0 => base EXCLUDED. Digitized 2026-08-25 from the report's own NTRS page scan at native resolution (see _provenance for method and the four-way verification). GATED ONLY AT THE REPORT'S OWN TEST MACH NUMBERS - 0.60, 0.80, 0.90, 0.95, 1.00, 1.20 for the short model; everything between is a fairing and sits in cd0-finsoff-fairing. tol 0.008 = RSS of the report's stated C_A +/-0.004, the base-correction term C_p,b +/-0.01 x A_b/S 0.4225, digitization +/-0.004 and Mach +/-0.003 x local slope. NEVER widen.",
+        "points": [[0.6, 0.2214], [0.8, 0.2309], [0.9, 0.2611], [0.95, 0.2930], [1.0, 0.4174], [1.2, 0.4297]]
+      },
+      {
+        "id": "cd0-finsoff-fairing", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.008,
+        "source": "THE SAME CURVE, READ BETWEEN THE TEST POINTS - info only, never gated, because these Mach numbers were not tested: the curve there is the report draftsman's fairing through the gated points, not a measurement. They are carried because they are what makes the SHAPE of the body-only drag rise visible, which is the whole point of this cell.",
+        "points": [[0.65, 0.2218], [0.7, 0.2231], [0.75, 0.226], [0.85, 0.2408], [0.975, 0.3331], [1.05, 0.4313], [1.1, 0.4315], [1.15, 0.4307]]
+      },
+      {
+        "id": "cd0-finsoff-priorreads", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.008,
+        "source": "THE SAME MEASUREMENT, OTHER READERS - info only, never gated (gating it would count one tunnel run twice). Rows in order: M0.60 0.225 is C. E. Rogers' read (TRF 197207 #9), the value this cell gated until 2026-08-25; then M0.60 0.222, M0.70 0.222, M0.80 0.229 are this project's 2026-08-03 read of the same curve as reproduced in Rogers' comparison deck. Against the report-scan read now gated (0.2214 / 0.2231 / 0.2309) the four-way spread at M0.60 is 0.0036, which is where the digitization term of the gated tolerance comes from. Note the superseding value is the LESS flattering one at both Machs.",
+        "points": [[0.6, 0.225], [0.6, 0.222], [0.7, 0.222], [0.8, 0.229]]
+      }
+    ]
+  },
+  "arcas-short-nosection": {
+    "fixture": "arcas-short-nosection.json",
+    "refAreaScale": 1.0,
+    "maxMach": 5.0,
+    "machAlt": [[0.0, 0], [0.42, 0.3], [0.9, 7620], [1.05, 9296.4], [1.2, 10058.4], [1.5, 11277.6], [2.0, 13411.2], [4.0, 17983.2], [5.0, 19202.4]],
+    "_machAltNote": "RASAero's own tunnel-Re-matching Mach-Alt table for the ARCAS comparison (comparison doc p.9, ft converted to m) - pins sweep Re to the Langley tunnels' 3.0e6/ft. Copied verbatim from arcas-short.",
+    "_provenance": "Sharp-airfoil (no named section) cell, 2026-08-29: same article, same tunnel measurement, same tolerances as arcas-short - both CD series copied VERBATIM from that cell. Honest tension, recorded: this gates the same tunnel run a second time (175 -> 191), mitigated by the two cells exercising DIFFERENT kernel code paths (FinSetCalc named-section branch vs the v0.075 sharp-airfoil branch) and by the standing rule that gate flips within a revision, never percentages across revisions, are the comparable quantity.",
+    "series": [
+      {
+        "id": "cd-supersonic-tunnel", "quantity": "cd", "base": "included", "gate": true, "tol": 0.02,
+        "source": "TN D-4014 Fig 5(b) CA a=0 via RASAero comparison dots (read +/-0.005; CA not base-corrected). Copied verbatim from arcas-short - see that cell for the M1.19 removal rationale.",
+        "points": [[1.49, 0.532], [1.8, 0.470], [2.29, 0.376], [2.95, 0.300], [3.95, 0.223], [4.65, 0.198]]
+      },
+      {
+        "id": "cd-transonic-tunnel", "quantity": "cd", "base": "excluded", "gate": true,
+        "source": "TN D-4013 CA,corr fins-on dF=0 (corrected to free-stream base pressure => base excluded). Copied verbatim from arcas-short, including its 2026-10-11 re-read of M0.70/0.80/0.90/0.95 (see that series' source). GATE REVISION 2026-11-15: only report-tested Machs (p.4); untested reads moved unchanged to cd-transonic-fairing (gate false). Third element = point tolerance, computed by validation/digitize/d4013-finson-budget.mjs: RSS of C_A +/-0.004, C_p,b +/-0.01 x A_b/S 0.4225, digitization +/-0.004, and Mach +/-0.003 x local slope; rounded UP to 0.001 as scorecard-finsoff-figs-2026-08-25.md section 3.1. Local slope = larger absolute adjacent secant on the full unchanged anchor curve including fairing reads, one-sided at endpoints. All budgets tighten the old +/-0.03; see scorecard-finson-gates-2026-11-15.md.",
+        "points": [[0.6, 0.295, 0.008], [0.8, 0.3295, 0.008], [0.9, 0.4201, 0.012], [0.95, 0.5658, 0.012], [1, 0.683, 0.01], [1.2, 0.596, 0.008]]
+      },
+      {
+        "id": "cd-transonic-fairing", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.03,
+        "source": "THE SAME CURVE, READ BETWEEN THE TEST POINTS - info only, never gated: these Mach numbers were not tested (TN D-4013 p.4); the curve there is the report draftsman's fairing, not a measurement. Same field and fairing-series convention as cd0-finsoff-fairing. M0.95 was tested only on Short. Anchor values unchanged; the old +/-0.03 curve-read band is retained for information only.",
+        "points": [[0.7, 0.3087], [1.05, 0.685], [1.1, 0.666], [1.15, 0.635]]
       }
     ]
   },
@@ -49,9 +140,14 @@
         "points": [[1.8, 0.508], [2.29, 0.410], [2.95, 0.336], [3.95, 0.269], [4.65, 0.225]]
       },
       {
-        "id": "cd-transonic-tunnel", "quantity": "cd", "base": "excluded", "gate": true, "tol": 0.03,
-        "source": "TN D-4013 CA,corr fins-on (base excluded); peak region +/-0.03",
-        "points": [[0.6, 0.348], [0.7, 0.348], [0.8, 0.353], [0.9, 0.385], [0.95, 0.47], [1.0, 0.63], [1.05, 0.72], [1.1, 0.735], [1.15, 0.665], [1.2, 0.635]]
+        "id": "cd-transonic-tunnel", "quantity": "cd", "base": "excluded", "gate": true,
+        "source": "TN D-4013 Fig 12 CA,corr fins-on dF=0 (base excluded); RE-READ 2026-10-11 off the NTRS report scan by validation/digitize/read-d4013-ca.py (scorecard-finson-reread-2026-10-11.md): M0.70/0.80/0.90/0.95/1.00/1.05/1.10/1.20 REPLACED. They were 0.348/0.353/0.385/0.47/0.63/0.72/0.735/0.635, read in 2026-08 off the curve as reproduced in Rogers' comparison deck; the scan reads 0.3550/0.3714/0.4516/0.5928/0.7253/0.7279/0.6980/0.6219 (read uncertainty +/-0.004) and the TRF reproduction of the same figure, read by the same code, agrees at every one (0.3568/0.3732/0.4540/0.5969/0.7239/0.7282/0.6982/0.6226). The report's own alpha=0 data (Fig 9(a) C_A plus Fig 5 C_p,b x A_b/S 0.4225) agree at M1.00/1.20 (0.723/0.616); at M0.80/0.90 they read 0.364/0.442, 0.008-0.010 below the scan read, but equally far below it at M0.60 (0.339), where every read and the gated 0.348 agree, so they confirm the rise from M0.60 (+0.103 to M0.90, scan +0.104, superseded +0.037). The superseded peak sat at M1.10; the curve peaks at M1.02-1.05. M0.60 and M1.15 agree with the scan read to <=0.003 and are unchanged. GATE REVISION 2026-11-15: only report-tested Machs (p.4); untested reads moved unchanged to cd-transonic-fairing (gate false). Third element = point tolerance, computed by validation/digitize/d4013-finson-budget.mjs: RSS of C_A +/-0.004, C_p,b +/-0.01 x A_b/S 0.4225, digitization +/-0.004, and Mach +/-0.003 x local slope; rounded UP to 0.001 as scorecard-finsoff-figs-2026-08-25.md section 3.1. Local slope = larger absolute adjacent secant on the full unchanged anchor curve including fairing reads, one-sided at endpoints. All budgets tighten the old +/-0.03; see scorecard-finson-gates-2026-11-15.md.",
+        "points": [[0.6, 0.348, 0.008], [0.8, 0.3714, 0.008], [0.9, 0.4516, 0.012], [1, 0.7253, 0.011], [1.2, 0.6219, 0.008]]
+      },
+      {
+        "id": "cd-transonic-fairing", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.03,
+        "source": "THE SAME CURVE, READ BETWEEN THE TEST POINTS - info only, never gated: these Mach numbers were not tested (TN D-4013 p.4); the curve there is the report draftsman's fairing, not a measurement. Same field and fairing-series convention as cd0-finsoff-fairing. M0.95 was tested only on Short. Anchor values unchanged; the old +/-0.03 curve-read band is retained for information only.",
+        "points": [[0.7, 0.355], [0.95, 0.5928], [1.05, 0.7279], [1.1, 0.698], [1.15, 0.665]]
       },
       {
         "id": "cp-supersonic-tunnel", "quantity": "cpPctL", "gate": true, "tol": 2.0, "gateMaxMach": 3.5,
@@ -60,8 +156,68 @@
       },
       {
         "id": "cd-rasaero-parity", "quantity": "cd", "base": "included", "gate": false, "tol": 0.02,
-        "source": "RASAero II curve reads p19 - parity tracking only",
-        "points": [[0.3, 0.342], [0.5, 0.349], [0.8, 0.363], [0.9, 0.380], [1.15, 0.628], [1.5, 0.514], [2.0, 0.41], [2.5, 0.365], [3.0, 0.325], [3.5, 0.291], [4.0, 0.263], [4.63, 0.229], [5.0, 0.22]]
+        "source": "RASAero II exported values in docs/User files/arcas-long-2.xlsx (Kenneth Karbon, created 2026-08-25T01:07:42Z), sheet drag-analysis, first RAII sweep E3:F2502; E1=RAII, E2=Mach, F2=CD Power-Off. Existing 13 Mach samples retained, copied directly from E32:F32, E52:F52, E82:F82, E92:F92, E117:F117, E152:F152, E202:F202, E252:F252, E302:F302, E352:F352, E402:F402, E465:F465, E502:F502 (no curve reads, rounding or interpolation). Mach and CD are dimensionless; whole-rocket power-off CD, base included, referenced to the maximum body cross-section (refAreaScale=1). The scorer uses power-off total CD at the fixture's machAlt Reynolds-matched conditions. Later unlabeled sweeps restart at E2503 and E5003 and are not mixed into this series; column B is an old MMR sweep, not RASAero. Informational cross-code prediction, not a measurement; gate=false and tol=0.02 retained for parity tracking only. Replaced printed-curve reads on 2026-10-13.",
+        "points": [[0.3, 0.332241433858866], [0.5, 0.334494494294857], [0.8, 0.342000934230327], [0.9, 0.345077567608984], [1.15, 0.612501376290819], [1.5, 0.502116676438983], [2.0, 0.409710402528259], [2.5, 0.353367148647384], [3.0, 0.310145811846079], [3.5, 0.274128183353839], [4.0, 0.244654766463335], [4.63, 0.217306711731247], [5.0, 0.203926177917697]]
+      },
+      {
+        "id": "cp-subsonic-tunnel-deckread", "quantity": "cpPctL", "gate": false, "tol": 0.5,
+        "source": "TN D-4013 Fig 12 x_cp, fins on dF=0, -2<=a<=2 deg, read off the wind-tunnel markers of Rogers' comparison deck slide 12 (markers +/-0.15 %L; validation-anchors-2026-08-03.md 1.4). INFORMATIONAL (added 2026-10-11, board row 85). Mach 0.60/0.80/0.90 only: the report tested no M0.70 or M0.85 (p.4). tol 0.5 %L = the report's stated accuracy (CN +/-0.03, Cm +/-0.05 about 70 %L, p.2 and p.4) carried through x_cp = 70 - (100/23.8) Cm/CN as slopes across its -2..+2 deg window, combined RSS, at the measured CNa 0.215/deg (Fig 9(b), M0.60): 0.47 %L. No earlier project read of Fig 12's x_cp panel exists; the scan read is the second read.",
+        "points": [[0.6, 76.6], [0.8, 75.8], [0.9, 76.2]]
+      },
+      {
+        "id": "cp-subsonic-tunnel-scanread", "quantity": "cpPctL", "gate": false, "tol": 0.5,
+        "source": "TN D-4013 Fig 12 x_cp, fins on dF=0, pixel read of the NTRS page scan against the panel's own printed gridlines (validation/digitize/read-d4013-xcp.py; gridline fit rms 0.16 px = 0.01 %L, column spread <=0.15 %L). INFORMATIONAL (2026-10-11, row 85). Machs and tol as cp-subsonic-tunnel-deckread.",
+        "points": [[0.6, 76.65], [0.8, 75.52], [0.9, 76.12]]
+      }
+    ]
+  },
+  "arcas-long-finsoff": {
+    "fixture": "arcas-long-finsoff.json",
+    "refAreaScale": 1.0,
+    "maxMach": 1.3,
+    "machAlt": [[0.0, 0], [0.42, 0.3], [0.9, 7620], [1.05, 9296.4], [1.2, 10058.4], [1.5, 11277.6], [2.0, 13411.2], [4.0, 17983.2], [5.0, 19202.4]],
+    "_provenance": [
+      "Same run, same report, same convention, same digitization method and same tolerance derivation as arcas-short-finsoff - read that cell's _provenance in full; every clause there applies here except where this note says otherwise. Source: NASA TN D-4013 Figure 12, digitized 2026-08-25 from the report's own NTRS page scan (2352x3072) after de-skew; the Fig 12 scan is nearly square (its zero axis moves 2.5 px across the panel) so the de-skew barely bites here, and the coefficient-axis fit residual is 0.00024 in C_A.",
+      "THIS CELL IS THE CLEAN ONE OF THE PAIR. p.3 of the report: on the LONG model the fin slots were 'plugged with balsa and faired flush with the model skin' for the fins-off runs, where on the SHORT model the un-faired fin anchors were left in as the plugs. So the long fins-off article carries no protuberance our fixture fails to model, and the short one does. Where the two cells disagree about our body error, this one is the better-posed comparison.",
+      "GATED AT THE REPORT'S OWN TEST MACH NUMBERS ONLY - 0.60, 0.80, 0.90, 1.00, 1.20. The long model was NOT run at M0.95 ('The short model was also investigated at a Mach number of 0.95', p.4), so this cell gates five points to the short cell's six and its M0.95 read sits in the fairing series.",
+      "THE PAIR IS STILL THE HARNESS'S ONLY MEASURED CHECK ON HOW OUR SKIN FRICTION SCALES WITH BODY LENGTH: the two configs differ by 12.55 in of cylinder and - on the fins-off runs only - by the plug treatment, the short model's slots carrying its un-faired fin anchors where the long model's were faired flush. On the report-scan reads the tunnel's own increment at M0.60 is 0.2491 - 0.2214 = 0.0277, and it is an UNDERSTATEMENT of the clean-body increment, because the anchor drag sits in the SUBTRAHEND: long_clean - (short_clean + anchors) = clean_increment - anchors, so the clean increment is 0.0277 + anchors. What the anchors make an UPPER bound is the RATIO of our increment to the tunnel's - 0.0512 / 0.0277 = 1.85x at M0.60, i.e. our friction over-scales on added length by AT MOST 1.85x, and that bound is not tight because the anchor drag has never been quantified. CORRECTED 2026-09-21: this read 'OVERSTATEMENT' from 2026-08-25, having attached the section 5.2 bound to the increment instead of to the ratio.",
+      "Digitized fins-off C_A,b for this model (info only, never gated - see the short cell's _provenance for the convention, the demonstration and why it must not be gated): -0.024 (M0.60), -0.024 (0.65), -0.026 (0.70), -0.031 (0.75), -0.039 (0.90), -0.037 (0.95), -0.022 (1.00), -0.028 (1.05), -0.031 (1.10), -0.036 (1.15), -0.042 (1.20), read accuracy ~+/-0.005. Note the report itself remarks that 'the base axial-force coefficient is negative for the fins-off configuration at a Mach number of 1.20' for the long model (p.5), which the read reproduces (-0.042), where the short model's goes positive - the report attributes that difference to the short model's fin anchors."
+    ],
+    "series": [
+      {
+        "id": "cd0-finsoff-tunnel", "quantity": "cd", "base": "excluded", "gate": true, "tol": 0.008,
+        "source": "NASA TN D-4013 Figure 12, FINS OFF (body only) C_A,corr at alpha=0, roll 0 => base EXCLUDED. Digitized 2026-08-25 from the report's own NTRS page scan at native resolution. GATED ONLY AT THE REPORT'S OWN TEST MACH NUMBERS for this model - 0.60, 0.80, 0.90, 1.00, 1.20 (no M0.95 run on the long model). tol 0.008, derived in arcas-short-finsoff's _provenance from the report's stated accuracies; NEVER widen.",
+        "points": [[0.6, 0.2491], [0.8, 0.252], [0.9, 0.2663], [1.0, 0.3665], [1.2, 0.4219]]
+      },
+      {
+        "id": "cd0-finsoff-fairing", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.008,
+        "source": "THE SAME CURVE, READ BETWEEN THE TEST POINTS - info only, never gated: these Mach numbers were not tested, the curve there is the report draftsman's fairing. M0.95 is in here rather than in the gated series because only the short model was run at M0.95.",
+        "points": [[0.65, 0.2491], [0.7, 0.2489], [0.75, 0.2495], [0.85, 0.2576], [0.95, 0.2967], [0.975, 0.3308], [1.05, 0.3938], [1.1, 0.4077], [1.15, 0.4158]]
+      },
+      {
+        "id": "cd0-finsoff-priorreads", "quantity": "cd", "base": "excluded", "gate": false, "tol": 0.008,
+        "source": "THE SAME MEASUREMENT, OTHER READERS - info only, never gated. Rows in order: M0.60 0.250 is C. E. Rogers' read (TRF 197207 #9), the value this cell gated until 2026-08-25; M0.60 0.248 is this project's 2026-08-03 read of the same curve in Rogers' comparison deck. The report-scan read now gated is 0.2491, so the four-way spread at M0.60 is 0.0020.",
+        "points": [[0.6, 0.25], [0.6, 0.248]]
+      }
+    ]
+  },
+  "rma53d02": {
+    "fixture": "rma53d02.json",
+    "refAreaScale": 1.0,
+    "maxMach": 10.5,
+    "machAlt": [[0.0, 0], [2.5, 0], [5.0, 1447.8], [10.0, 0]],
+    "_machAltNote": "Rogers' Mach-Alt table from his RMA53D02 CDX1 (ft converted to m; near sea level throughout - the Ames ballistic range ran at ambient). The file's trailing [25, 0] row is beyond the sweep.",
+    "_provenance": "The finned M3-10 cell AND the only non-airfoil (blunt-base) fin-section cell. Measured points digitized 2026-08-25 from Rogers & Cooper 2011 Fig 2 (the NACA RM A53D02 free-flight circles, NOT the RASAero dashed curve): page rendered at 600 dpi, axes calibrated on the printed grid (x: 309.5 px/Mach, y: 312.7 px/0.1 CD), markers located by Hough circle detection and verified against an overlay by eye. Report number pending from Rogers - when the report's tabulated values arrive, replace these figure reads and re-derive the tolerance from its stated accuracy.",
+    "series": [
+      {
+        "id": "cd0-freeflight", "quantity": "cd", "base": "included", "gate": true, "relTol": 0.08,
+        "source": "NACA RM A53D02 free-flight ballistic drag data (zero lift), read from Rogers & Cooper 2011 Fig 2 data circles. relTol 0.08 = the dataset's own visible shot-to-shot spread (max +/-7.6% within the M7.2 cluster: 0.139-0.162; M4.0 pair spread 0.024) plus ~0.005 digitization; NOT to be widened.",
+        "points": [[0.60, 0.360], [0.91, 0.364], [1.06, 0.538], [1.32, 0.514], [1.44, 0.459], [1.46, 0.476], [1.53, 0.494], [1.57, 0.448], [1.95, 0.447], [2.10, 0.425], [2.31, 0.389], [2.55, 0.380], [2.91, 0.324], [3.30, 0.299], [4.00, 0.243], [4.04, 0.219], [4.56, 0.206], [4.57, 0.194], [4.64, 0.192], [4.73, 0.193], [5.32, 0.153], [5.45, 0.155], [5.49, 0.169], [7.17, 0.139], [7.19, 0.162], [7.20, 0.155], [7.29, 0.151], [10.00, 0.109], [10.01, 0.100]]
+      },
+      {
+        "id": "cd-rasaero-reference", "quantity": "cd", "base": "included", "gate": false, "tol": 0.02,
+        "source": "RASAero II's own published prediction for this model (curve Rogers posted on TRF 2026-08; matches the Fig 2 dashed line). CROSS-CODE COMPARISON ONLY - another code's prediction, not measured data; never counted in the gate score.",
+        "points": [[1.0, 0.482], [2.0, 0.391], [3.0, 0.303], [4.0, 0.244], [5.0, 0.198], [6.0, 0.162], [7.0, 0.136], [8.0, 0.120], [9.0, 0.108], [10.0, 0.099]]
       }
     ]
   },
@@ -118,6 +274,1426 @@
         "id": "cna-vti-transonic", "quantity": "cnaPerRad", "gate": false, "tol": 0.3,
         "source": "VTI T-38 2025 75mm Able Mk18 CNa per rad (EXACT published; info only)",
         "points": [[0.7, 4.74], [0.79, 4.96], [0.9, 5.53], [1.0, 4.78], [1.1, 4.79], [1.19, 4.76], [1.28, 4.69], [1.39, 4.66]]
+      }
+    ]
+  },
+  "r100-82": {
+    "fixture": "r100-82.json",
+    "refAreaScale": 1,
+    "maxMach": 1.2,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100, William E. Stoney Jr. (1961), Collection of zero-lift drag data on bodies of revolution from free-flight investigations, Figure 13(a), PDF p21, config 82; https://ntrs.nasa.gov/citations/19630004995 . M=1.2 afterbody pressure + base C_D,A, referenced to maximum body cross-section; friction and fins excluded. Helium-gun free flight (no sting), Re ~8-12 x 10^6 on length; ISA sea level acceptable because friction is excluded. d=1.50 in; l_N/d=7.13 full parabola; l_A/d=1.78; r_b/R=0.438; A_b/A_max=0.19; theta_b=9 deg (rounded source geometry). No midbody; real three fins (1.8 in root, 45 deg sweep) omitted for this quantity. Assignment's mean of two independent 300-dpi reads (Claude; Gemini), tolerance=half their difference plus reading resolution, not tuned to the kernel. These supplied readings supersede the research report's preliminary approximate reads for these six points; this task did not re-digitize them. Research context: docs/research/Boat-tails/REPORT-2026-10-07.md. Its equation (1) has an unresolved angle/curve interpretation (about half the plotted value in the cited check); NOT used.",
+    "series": [
+      {
+        "id": "cd-afterbody-fig13a",
+        "quantity": "cdAfterbody",
+        "gate": false,
+        "tol": 0.007,
+        "source": "NASA TR R-100 Fig 13(a), PDF p21, config 82: conical afterbody, M=1.2; two-reader mean +/-0.007 (half-difference plus reading resolution); informational, never counted.",
+        "points": [
+          [
+            1.2,
+            0.142
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-83": {
+    "fixture": "r100-83.json",
+    "refAreaScale": 1,
+    "maxMach": 1.2,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100, William E. Stoney Jr. (1961), Collection of zero-lift drag data on bodies of revolution from free-flight investigations, Figure 13(a), PDF p21, config 83; https://ntrs.nasa.gov/citations/19630004995 . M=1.2 afterbody pressure + base C_D,A, referenced to maximum body cross-section; friction and fins excluded. Helium-gun free flight (no sting), Re ~8-12 x 10^6 on length; ISA sea level acceptable because friction is excluded. d=1.50 in; l_N/d=7.13 full parabola; l_A/d=1.78; r_b/R=0.7; A_b/A_max=0.49; theta_b=4.87 deg (rounded source geometry). No midbody; real three fins (1.8 in root, 45 deg sweep) omitted for this quantity. Assignment's mean of two independent 300-dpi reads (Claude; Gemini), tolerance=half their difference plus reading resolution, not tuned to the kernel. These supplied readings supersede the research report's preliminary approximate reads for these six points; this task did not re-digitize them. Research context: docs/research/Boat-tails/REPORT-2026-10-07.md. Its equation (1) has an unresolved angle/curve interpretation (about half the plotted value in the cited check); NOT used.",
+    "series": [
+      {
+        "id": "cd-afterbody-fig13a",
+        "quantity": "cdAfterbody",
+        "gate": false,
+        "tol": 0.005,
+        "source": "NASA TR R-100 Fig 13(a), PDF p21, config 83: conical afterbody, M=1.2; two-reader mean +/-0.005 (half-difference plus reading resolution); informational, never counted.",
+        "points": [
+          [
+            1.2,
+            0.114
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-101": {
+    "fixture": "r100-101.json",
+    "refAreaScale": 1,
+    "maxMach": 1.2,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100, William E. Stoney Jr. (1961), Collection of zero-lift drag data on bodies of revolution from free-flight investigations, Figure 13(a), PDF p21, config 101; https://ntrs.nasa.gov/citations/19630004995 . M=1.2 afterbody pressure + base C_D,A, referenced to maximum body cross-section; friction and fins excluded. Helium-gun free flight (no sting), Re ~8-12 x 10^6 on length; ISA sea level acceptable because friction is excluded. d=1.50 in; l_N/d=7.13 full parabola; l_A/d=5; r_b/R=0.438; A_b/A_max=0.19; theta_b=3.2 deg (rounded source geometry). No midbody; real three fins (1.8 in root, 45 deg sweep) omitted for this quantity. Assignment's mean of two independent 300-dpi reads (Claude; Gemini), tolerance=half their difference plus reading resolution, not tuned to the kernel. These supplied readings supersede the research report's preliminary approximate reads for these six points; this task did not re-digitize them. Research context: docs/research/Boat-tails/REPORT-2026-10-07.md. Its equation (1) has an unresolved angle/curve interpretation (about half the plotted value in the cited check); NOT used.",
+    "series": [
+      {
+        "id": "cd-afterbody-fig13a",
+        "quantity": "cdAfterbody",
+        "gate": false,
+        "tol": 0.005,
+        "source": "NASA TR R-100 Fig 13(a), PDF p21, config 101: conical afterbody, M=1.2; two-reader mean +/-0.005 (half-difference plus reading resolution); informational, never counted.",
+        "points": [
+          [
+            1.2,
+            0.059
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-100": {
+    "fixture": "r100-100.json",
+    "refAreaScale": 1,
+    "maxMach": 1.2,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100, William E. Stoney Jr. (1961), Collection of zero-lift drag data on bodies of revolution from free-flight investigations, Figure 13(a), PDF p21, config 100; https://ntrs.nasa.gov/citations/19630004995 . M=1.2 afterbody pressure + base C_D,A, referenced to maximum body cross-section; friction and fins excluded. Helium-gun free flight (no sting), Re ~8-12 x 10^6 on length; ISA sea level acceptable because friction is excluded. d=1.50 in; l_N/d=7.13 full parabola; l_A/d=5; r_b/R=0.7; A_b/A_max=0.49; theta_b=1.7 deg (rounded source geometry). No midbody; real three fins (1.8 in root, 45 deg sweep) omitted for this quantity. Assignment's mean of two independent 300-dpi reads (Claude; Gemini), tolerance=half their difference plus reading resolution, not tuned to the kernel. These supplied readings supersede the research report's preliminary approximate reads for these six points; this task did not re-digitize them. Research context: docs/research/Boat-tails/REPORT-2026-10-07.md. Its equation (1) has an unresolved angle/curve interpretation (about half the plotted value in the cited check); NOT used.",
+    "series": [
+      {
+        "id": "cd-afterbody-fig13a",
+        "quantity": "cdAfterbody",
+        "gate": false,
+        "tol": 0.005,
+        "source": "NASA TR R-100 Fig 13(a), PDF p21, config 100: conical afterbody, M=1.2; two-reader mean +/-0.005 (half-difference plus reading resolution); informational, never counted.",
+        "points": [
+          [
+            1.2,
+            0.083
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-92": {
+    "fixture": "r100-92.json",
+    "refAreaScale": 1,
+    "maxMach": 1.2,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100, William E. Stoney Jr. (1961), Collection of zero-lift drag data on bodies of revolution from free-flight investigations, Figure 13(a), PDF p21, config 92; https://ntrs.nasa.gov/citations/19630004995 . M=1.2 afterbody pressure + base C_D,A, referenced to maximum body cross-section; friction and fins excluded. Helium-gun free flight (no sting), Re ~8-12 x 10^6 on length; ISA sea level acceptable because friction is excluded. d=1.50 in; l_N/d=7.13 full parabola; l_A/d=3.5; r_b/R=1; A_b/A_max=1; theta_b=0 deg (rounded source geometry). No midbody; real three fins (1.8 in root, 45 deg sweep) omitted for this quantity. Assignment's mean of two independent 300-dpi reads (Claude; Gemini), tolerance=half their difference plus reading resolution, not tuned to the kernel. These supplied readings supersede the research report's preliminary approximate reads for these six points; this task did not re-digitize them. Research context: docs/research/Boat-tails/REPORT-2026-10-07.md. Its equation (1) has an unresolved angle/curve interpretation (about half the plotted value in the cited check); NOT used.",
+    "series": [
+      {
+        "id": "cd-afterbody-fig13a",
+        "quantity": "cdAfterbody",
+        "gate": false,
+        "tol": 0.005,
+        "source": "NASA TR R-100 Fig 13(a), PDF p21, config 92: cylindrical afterbody (base only), M=1.2; two-reader mean +/-0.005 (half-difference plus reading resolution); informational, never counted.",
+        "points": [
+          [
+            1.2,
+            0.205
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-98": {
+    "fixture": "r100-98.json",
+    "refAreaScale": 1,
+    "maxMach": 1.2,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100, William E. Stoney Jr. (1961), Collection of zero-lift drag data on bodies of revolution from free-flight investigations, Figure 13(a), PDF p21, config 98; https://ntrs.nasa.gov/citations/19630004995 . M=1.2 afterbody pressure + base C_D,A, referenced to maximum body cross-section; friction and fins excluded. Helium-gun free flight (no sting), Re ~8-12 x 10^6 on length; ISA sea level acceptable because friction is excluded. d=1.50 in; l_N/d=7.13 full parabola; l_A/d=5; r_b/R=1; A_b/A_max=1; theta_b=0 deg (rounded source geometry). No midbody; real three fins (1.8 in root, 45 deg sweep) omitted for this quantity. Assignment's mean of two independent 300-dpi reads (Claude; Gemini), tolerance=half their difference plus reading resolution, not tuned to the kernel. These supplied readings supersede the research report's preliminary approximate reads for these six points; this task did not re-digitize them. Research context: docs/research/Boat-tails/REPORT-2026-10-07.md. Its equation (1) has an unresolved angle/curve interpretation (about half the plotted value in the cited check); NOT used.",
+    "series": [
+      {
+        "id": "cd-afterbody-fig13a",
+        "quantity": "cdAfterbody",
+        "gate": false,
+        "tol": 0.005,
+        "source": "NASA TR R-100 Fig 13(a), PDF p21, config 98: cylindrical afterbody (base only), M=1.2; two-reader mean +/-0.005 (half-difference plus reading resolution); informational, never counted.",
+        "points": [
+          [
+            1.2,
+            0.19
+          ]
+        ]
+      }
+    ]
+  },
+  "basic-finner-fig23": {
+    "fixture": "basic-finner.json",
+    "refAreaScale": 1,
+    "maxMach": 5,
+    "aoaDeg": 0,
+    "_provenance": "Karbon, 'Assessing the Accuracy of Aerodynamics Simulation Through CFD and Flight Testing' (NAR Research and Development report, vNARCON, 21 February 2026; local copy docs/User files/Buckeye Files/Accessing_the_Accuracy_of_Aerodynamic_Simulation_KKarbon.pdf), appendix Figure 23, PDF p38: Army-Navy Basic Finner Cx0 against Mach, series 'DRDC WT' (grey circles). Karbon cites Bhagwandin & Sahu, ARL 2013 (DTIC ADA592550) for the figure; the DRDC wind-tunnel source report behind the legend is NOT yet chased (open-items section 3, Harness coverage), so this is a reproduction of a reproduction and stays INFORMATIONAL. It is the only Finner drag data in the harness below M1.05 (the gated DREV-TM-9703 Table VIII free-flight series starts at M1.056; the subsonic ANF set was never retrieved). Read 2026-10-11 off the figure's embedded 1259x747 raster: axes calibrated from the gridlines (M 0.50 at x=127.5 px, 245 px per Mach; Cx0 0.20 at y=660.5 px, 37.94 px per 0.05), unoccluded markers located by template match and connected-component centroid (the two agree within 0.003 in Cx0 and 0.01 in Mach), occluded markers (M0.93, M1.05, M1.35) placed by eye on a 4x ruled enlargement. Calibration check: the same procedure on the figure's 'DRDC FF MF' series gives (1.052, 0.867), (2.371, 0.482), (3.731, 0.305) against Table VIII's tabulated (1.056, 0.868), (2.364, 0.478), (3.745, 0.309) - within 0.005, and within about 0.01 elsewhere where the figure appears to plot a fitted mean of several shots. Tolerance: +/-0.010 (that calibration agreement; the source states no accuracy), +/-0.015 on the three occluded markers (third element). Scored at alpha 0 (Cx0 is the zero-yaw axial coefficient; the gated free-flight cell scores at 2 deg to match its yaw fits) and at ISA sea level: the tunnel Reynolds number is not given, so a friction bias of unknown sign remains, worst subsonic.",
+    "series": [
+      {
+        "id": "cx0-drdc-wt-karbon-fig23",
+        "quantity": "cd",
+        "base": "included",
+        "gate": false,
+        "tol": 0.01,
+        "source": "Karbon NAR R&D report (vNARCON 2026) Fig 23 (PDF p38), 'DRDC WT' series, reproduced from Bhagwandin & Sahu ARL 2013; figure read +/-0.010 (+/-0.015 occluded); DRDC source not yet chased; informational, never counted.",
+        "points": [
+          [
+            0.6,
+            0.461
+          ],
+          [
+            0.69,
+            0.478
+          ],
+          [
+            0.8,
+            0.5
+          ],
+          [
+            0.93,
+            0.675,
+            0.015
+          ],
+          [
+            0.94,
+            0.696
+          ],
+          [
+            1.05,
+            0.996,
+            0.015
+          ],
+          [
+            1.076,
+            1.013
+          ],
+          [
+            1.24,
+            0.845
+          ],
+          [
+            1.27,
+            0.829
+          ],
+          [
+            1.3,
+            0.811
+          ],
+          [
+            1.35,
+            0.75,
+            0.015
+          ],
+          [
+            1.378,
+            0.733
+          ],
+          [
+            1.75,
+            0.562
+          ],
+          [
+            2,
+            0.482
+          ],
+          [
+            2.49,
+            0.384
+          ],
+          [
+            3.07,
+            0.354
+          ],
+          [
+            3.6,
+            0.332
+          ],
+          [
+            4.11,
+            0.317
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-78-finned": {
+    "fixture": "r100-78-finned.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , config 78 data sheet PDF p95 (Figure 10 systematic series): C_D,T against Mach, helium-gun free flight, no sting. A PLAIN-BODY (no boat-tail) cell: parabolic nose straight into a cylinder, with the report's three thin type-A fins on. Values: docs/research/Boat-tails/fig10-digitised/manual-read1.json (Claude, 2026-10-08: one careful manual read of the deskewed, gridline-calibrated sheet, +/-0.003, +/-0.01 on the steep M0.975-1.00 points; an automatic tracer agreed within 0.008 wherever it followed the right line). Per-point tolerance (third element) = quadrature sum of the report's own stated accuracy (p6: Delta C_D = +/-0.01 and Delta M = +/-0.01, from repeat flights of identical models), the reading resolution, and the stated Mach error times the read curve's local slope. INFORMATIONAL (gate false): a single reader, not two independent reads, and the fins' drag is inside the measured total - promote only after a second independent read.",
+    "series": [
+      {
+        "id": "cd-total-fig10",
+        "quantity": "cd",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 config 78 sheet (PDF p95): measured total C_D,T, three type-A fins on; single manual read; per-point tol = hypot(0.01 stated, reading, 0.01 x slope); informational, never counted.",
+        "points": [
+          [
+            0.8,
+            0.246,
+            0.01
+          ],
+          [
+            0.85,
+            0.247,
+            0.01
+          ],
+          [
+            0.9,
+            0.249,
+            0.011
+          ],
+          [
+            0.95,
+            0.265,
+            0.012
+          ],
+          [
+            0.975,
+            0.29,
+            0.02
+          ],
+          [
+            1,
+            0.339,
+            0.017
+          ],
+          [
+            1.05,
+            0.36,
+            0.011
+          ],
+          [
+            1.1,
+            0.353,
+            0.011
+          ],
+          [
+            1.15,
+            0.348,
+            0.011
+          ],
+          [
+            1.2,
+            0.339,
+            0.011
+          ],
+          [
+            1.25,
+            0.333,
+            0.011
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-92-finned": {
+    "fixture": "r100-92-finned.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , config 92 data sheet PDF p109 (Figure 10 systematic series): C_D,T against Mach, helium-gun free flight, no sting. A PLAIN-BODY (no boat-tail) cell: parabolic nose straight into a cylinder, with the report's three thin type-A fins on. Values: docs/research/Boat-tails/fig10-digitised/manual-read1.json (Claude, 2026-10-08: one careful manual read of the deskewed, gridline-calibrated sheet, +/-0.003, +/-0.01 on the steep M0.975-1.00 points; an automatic tracer agreed within 0.008 wherever it followed the right line). Per-point tolerance (third element) = quadrature sum of the report's own stated accuracy (p6: Delta C_D = +/-0.01 and Delta M = +/-0.01, from repeat flights of identical models), the reading resolution, and the stated Mach error times the read curve's local slope. INFORMATIONAL (gate false): a single reader, not two independent reads, and the fins' drag is inside the measured total - promote only after a second independent read.",
+    "series": [
+      {
+        "id": "cd-total-fig10",
+        "quantity": "cd",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 config 92 sheet (PDF p109): measured total C_D,T, three type-A fins on; single manual read; per-point tol = hypot(0.01 stated, reading, 0.01 x slope); informational, never counted.",
+        "points": [
+          [
+            0.8,
+            0.278,
+            0.01
+          ],
+          [
+            0.85,
+            0.274,
+            0.01
+          ],
+          [
+            0.9,
+            0.27,
+            0.011
+          ],
+          [
+            0.95,
+            0.287,
+            0.011
+          ],
+          [
+            0.975,
+            0.302,
+            0.017
+          ],
+          [
+            1,
+            0.336,
+            0.017
+          ],
+          [
+            1.05,
+            0.366,
+            0.011
+          ],
+          [
+            1.1,
+            0.366,
+            0.01
+          ],
+          [
+            1.15,
+            0.361,
+            0.011
+          ],
+          [
+            1.2,
+            0.352,
+            0.011
+          ],
+          [
+            1.25,
+            0.348,
+            0.01
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-98-finned": {
+    "fixture": "r100-98-finned.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , config 98 data sheet PDF p115 (Figure 10 systematic series): C_D,T against Mach, helium-gun free flight, no sting. A PLAIN-BODY (no boat-tail) cell: parabolic nose straight into a cylinder, with the report's three thin type-A fins on. Values: docs/research/Boat-tails/fig10-digitised/manual-read1.json (Claude, 2026-10-08: one careful manual read of the deskewed, gridline-calibrated sheet, +/-0.003, +/-0.01 on the steep M0.975-1.00 points; an automatic tracer agreed within 0.008 wherever it followed the right line). Per-point tolerance (third element) = quadrature sum of the report's own stated accuracy (p6: Delta C_D = +/-0.01 and Delta M = +/-0.01, from repeat flights of identical models), the reading resolution, and the stated Mach error times the read curve's local slope. INFORMATIONAL (gate false): a single reader, not two independent reads, and the fins' drag is inside the measured total - promote only after a second independent read.",
+    "series": [
+      {
+        "id": "cd-total-fig10",
+        "quantity": "cd",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 config 98 sheet (PDF p115): measured total C_D,T, three type-A fins on; single manual read; per-point tol = hypot(0.01 stated, reading, 0.01 x slope); informational, never counted.",
+        "points": [
+          [
+            0.8,
+            0.28,
+            0.01
+          ],
+          [
+            0.85,
+            0.278,
+            0.01
+          ],
+          [
+            0.9,
+            0.278,
+            0.01
+          ],
+          [
+            0.95,
+            0.28,
+            0.011
+          ],
+          [
+            0.975,
+            0.305,
+            0.02
+          ],
+          [
+            1,
+            0.354,
+            0.018
+          ],
+          [
+            1.05,
+            0.383,
+            0.011
+          ],
+          [
+            1.1,
+            0.374,
+            0.011
+          ],
+          [
+            1.15,
+            0.37,
+            0.01
+          ],
+          [
+            1.2,
+            0.365,
+            0.01
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-79-increment": {
+    "fixture": "r100-79.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 79 (parabolic afterbody, l_A/d 1.78, r_b/R 0; sheet PDF p96) MINUS config 78 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-78.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-78.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 79 minus config 78 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.121,
+            0.015
+          ],
+          [
+            0.85,
+            -0.118,
+            0.015
+          ],
+          [
+            0.9,
+            -0.082,
+            0.022
+          ],
+          [
+            0.95,
+            0.02,
+            0.026
+          ],
+          [
+            0.975,
+            0.034,
+            0.027
+          ],
+          [
+            1,
+            -0.003,
+            0.022
+          ],
+          [
+            1.05,
+            -0.022,
+            0.015
+          ],
+          [
+            1.1,
+            -0.015,
+            0.015
+          ],
+          [
+            1.15,
+            -0.014,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-80-increment": {
+    "fixture": "r100-80.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 80 (parabolic afterbody, l_A/d 1.78, r_b/R 0.438; sheet PDF p97) MINUS config 78 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-78.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-78.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 80 minus config 78 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.85,
+            -0.116,
+            0.015
+          ],
+          [
+            0.9,
+            -0.117,
+            0.015
+          ],
+          [
+            0.95,
+            -0.109,
+            0.02
+          ],
+          [
+            0.975,
+            -0.064,
+            0.035
+          ],
+          [
+            1,
+            -0.058,
+            0.025
+          ],
+          [
+            1.05,
+            -0.046,
+            0.015
+          ],
+          [
+            1.1,
+            -0.043,
+            0.015
+          ],
+          [
+            1.15,
+            -0.044,
+            0.015
+          ],
+          [
+            1.2,
+            -0.038,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-81-increment": {
+    "fixture": "r100-81.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 81 (parabolic afterbody, l_A/d 1.78, r_b/R 0.7; sheet PDF p98) MINUS config 78 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-78.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-78.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 81 minus config 78 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.095,
+            0.015
+          ],
+          [
+            0.85,
+            -0.096,
+            0.015
+          ],
+          [
+            0.9,
+            -0.099,
+            0.015
+          ],
+          [
+            0.95,
+            -0.094,
+            0.018
+          ],
+          [
+            0.975,
+            -0.074,
+            0.031
+          ],
+          [
+            1,
+            -0.074,
+            0.024
+          ],
+          [
+            1.05,
+            -0.079,
+            0.015
+          ],
+          [
+            1.1,
+            -0.075,
+            0.015
+          ],
+          [
+            1.15,
+            -0.073,
+            0.015
+          ],
+          [
+            1.2,
+            -0.066,
+            0.015
+          ],
+          [
+            1.25,
+            -0.062,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-82-increment": {
+    "fixture": "r100-82.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 82 (conical afterbody, l_A/d 1.78, r_b/R 0.438; sheet PDF p99) MINUS config 78 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-78.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-78.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 82 minus config 78 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.85,
+            -0.109,
+            0.015
+          ],
+          [
+            0.9,
+            -0.112,
+            0.015
+          ],
+          [
+            0.95,
+            -0.108,
+            0.018
+          ],
+          [
+            0.975,
+            -0.091,
+            0.03
+          ],
+          [
+            1,
+            -0.094,
+            0.024
+          ],
+          [
+            1.05,
+            -0.083,
+            0.015
+          ],
+          [
+            1.1,
+            -0.074,
+            0.015
+          ],
+          [
+            1.15,
+            -0.07,
+            0.015
+          ],
+          [
+            1.2,
+            -0.064,
+            0.015
+          ],
+          [
+            1.25,
+            -0.062,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-83-increment": {
+    "fixture": "r100-83.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 83 (conical afterbody, l_A/d 1.78, r_b/R 0.7; sheet PDF p100) MINUS config 78 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-78.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-78.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 83 minus config 78 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.075,
+            0.015
+          ],
+          [
+            0.85,
+            -0.079,
+            0.015
+          ],
+          [
+            0.9,
+            -0.083,
+            0.015
+          ],
+          [
+            0.95,
+            -0.097,
+            0.016
+          ],
+          [
+            0.975,
+            -0.09,
+            0.029
+          ],
+          [
+            1,
+            -0.094,
+            0.023
+          ],
+          [
+            1.05,
+            -0.102,
+            0.015
+          ],
+          [
+            1.1,
+            -0.098,
+            0.015
+          ],
+          [
+            1.15,
+            -0.095,
+            0.015
+          ],
+          [
+            1.2,
+            -0.089,
+            0.015
+          ],
+          [
+            1.25,
+            -0.084,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-93-increment": {
+    "fixture": "r100-93.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 93 (parabolic afterbody, l_A/d 3.5, r_b/R 0.7; sheet PDF p110) MINUS config 92 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-92.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-92.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 93 minus config 92 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.091,
+            0.015
+          ],
+          [
+            0.85,
+            -0.09,
+            0.015
+          ],
+          [
+            0.9,
+            -0.09,
+            0.015
+          ],
+          [
+            0.95,
+            -0.106,
+            0.016
+          ],
+          [
+            0.975,
+            -0.095,
+            0.026
+          ],
+          [
+            1,
+            -0.088,
+            0.023
+          ],
+          [
+            1.05,
+            -0.101,
+            0.015
+          ],
+          [
+            1.1,
+            -0.102,
+            0.015
+          ],
+          [
+            1.15,
+            -0.099,
+            0.015
+          ],
+          [
+            1.2,
+            -0.092,
+            0.015
+          ],
+          [
+            1.25,
+            -0.089,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-94-increment": {
+    "fixture": "r100-94.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 94 (parabolic afterbody, l_A/d 3.5, r_b/R 0.438; sheet PDF p111) MINUS config 92 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-92.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-92.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 94 minus config 92 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.125,
+            0.015
+          ],
+          [
+            0.85,
+            -0.123,
+            0.015
+          ],
+          [
+            0.9,
+            -0.12,
+            0.015
+          ],
+          [
+            0.95,
+            -0.136,
+            0.016
+          ],
+          [
+            0.975,
+            -0.121,
+            0.025
+          ],
+          [
+            1,
+            -0.125,
+            0.023
+          ],
+          [
+            1.05,
+            -0.123,
+            0.015
+          ],
+          [
+            1.1,
+            -0.125,
+            0.015
+          ],
+          [
+            1.15,
+            -0.122,
+            0.015
+          ],
+          [
+            1.2,
+            -0.114,
+            0.015
+          ],
+          [
+            1.25,
+            -0.11,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-95-increment": {
+    "fixture": "r100-95.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 95 (parabolic afterbody, l_A/d 3.5, r_b/R 0; sheet PDF p112) MINUS config 92 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-92.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-92.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 95 minus config 92 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.137,
+            0.015
+          ],
+          [
+            0.85,
+            -0.134,
+            0.015
+          ],
+          [
+            0.9,
+            -0.122,
+            0.016
+          ],
+          [
+            0.95,
+            -0.084,
+            0.02
+          ],
+          [
+            0.975,
+            -0.063,
+            0.024
+          ],
+          [
+            1,
+            -0.091,
+            0.022
+          ],
+          [
+            1.05,
+            -0.12,
+            0.015
+          ],
+          [
+            1.1,
+            -0.12,
+            0.015
+          ],
+          [
+            1.15,
+            -0.115,
+            0.015
+          ],
+          [
+            1.2,
+            -0.107,
+            0.015
+          ],
+          [
+            1.25,
+            -0.101,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-99-increment": {
+    "fixture": "r100-99.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 99 (parabolic afterbody, l_A/d 5, r_b/R 0.7; sheet PDF p116) MINUS config 98 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-98.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-98.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 99 minus config 98 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.079,
+            0.015
+          ],
+          [
+            0.85,
+            -0.078,
+            0.015
+          ],
+          [
+            0.9,
+            -0.079,
+            0.015
+          ],
+          [
+            0.95,
+            -0.083,
+            0.015
+          ],
+          [
+            0.975,
+            -0.095,
+            0.027
+          ],
+          [
+            1,
+            -0.111,
+            0.024
+          ],
+          [
+            1.05,
+            -0.122,
+            0.015
+          ],
+          [
+            1.1,
+            -0.113,
+            0.015
+          ],
+          [
+            1.15,
+            -0.111,
+            0.015
+          ],
+          [
+            1.2,
+            -0.108,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-100-increment": {
+    "fixture": "r100-100.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 100 (conical afterbody, l_A/d 5, r_b/R 0.7; sheet PDF p117) MINUS config 98 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-98.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-98.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 100 minus config 98 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.069,
+            0.015
+          ],
+          [
+            0.85,
+            -0.069,
+            0.015
+          ],
+          [
+            0.9,
+            -0.07,
+            0.015
+          ],
+          [
+            0.95,
+            -0.075,
+            0.015
+          ],
+          [
+            0.975,
+            -0.093,
+            0.026
+          ],
+          [
+            1,
+            -0.11,
+            0.024
+          ],
+          [
+            1.05,
+            -0.113,
+            0.015
+          ],
+          [
+            1.1,
+            -0.106,
+            0.015
+          ],
+          [
+            1.15,
+            -0.103,
+            0.015
+          ],
+          [
+            1.2,
+            -0.101,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-101-increment": {
+    "fixture": "r100-101.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 101 (conical afterbody, l_A/d 5, r_b/R 0.438; sheet PDF p118) MINUS config 98 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-98.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-98.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 101 minus config 98 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.85,
+            -0.13,
+            0.015
+          ],
+          [
+            0.9,
+            -0.129,
+            0.015
+          ],
+          [
+            0.95,
+            -0.13,
+            0.015
+          ],
+          [
+            0.975,
+            -0.14,
+            0.027
+          ],
+          [
+            1,
+            -0.155,
+            0.024
+          ],
+          [
+            1.05,
+            -0.165,
+            0.015
+          ],
+          [
+            1.1,
+            -0.156,
+            0.015
+          ],
+          [
+            1.15,
+            -0.151,
+            0.015
+          ],
+          [
+            1.2,
+            -0.145,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-102-increment": {
+    "fixture": "r100-102.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 102 (parabolic afterbody, l_A/d 5, r_b/R 0.438; sheet PDF p119) MINUS config 98 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-98.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-98.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 102 minus config 98 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.8,
+            -0.116,
+            0.015
+          ],
+          [
+            0.85,
+            -0.117,
+            0.015
+          ],
+          [
+            0.9,
+            -0.117,
+            0.015
+          ],
+          [
+            0.95,
+            -0.12,
+            0.015
+          ],
+          [
+            0.975,
+            -0.136,
+            0.026
+          ],
+          [
+            1,
+            -0.153,
+            0.024
+          ],
+          [
+            1.05,
+            -0.162,
+            0.015
+          ],
+          [
+            1.1,
+            -0.154,
+            0.015
+          ],
+          [
+            1.15,
+            -0.15,
+            0.015
+          ],
+          [
+            1.2,
+            -0.146,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-103-increment": {
+    "fixture": "r100-103.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , Figure 10 systematic series: config 103 (parabolic afterbody, l_A/d 5, r_b/R 0; sheet PDF p120) MINUS config 98 (same nose, same-length cylinder). A BOAT-TAILED-BODY cell: the identical nose and three fins cancel in the measured difference (the report found fin interference small on these thin fins), so the increment is what the boattail itself does to total drag. Values: manual-read1.json (single manual read; see the r100-*-finned cells). Per-point tolerance (third element) = quadrature of the stated +/-0.01 for each of the two configurations, both reading resolutions, and both configurations' stated Mach error (+/-0.01) times the local slope of each read curve. INFORMATIONAL (gate false): single reader, and fin-afterbody interference is assumed to cancel. Kernel side: cdDelta = total CD of this finless fixture minus total CD of r100-98.json, same flags and conditions (sea-level ISA reproduces the sheets' Re).",
+    "series": [
+      {
+        "id": "cd-increment-fig10",
+        "quantity": "cdDelta",
+        "referenceFixture": "r100-98.json",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 Figure 10 series, config 103 minus config 98 (C_D,T, both measured); single manual read; per-point tol from the report's stated accuracy; informational, never counted.",
+        "points": [
+          [
+            0.85,
+            -0.141,
+            0.015
+          ],
+          [
+            0.9,
+            -0.143,
+            0.015
+          ],
+          [
+            0.95,
+            -0.146,
+            0.015
+          ],
+          [
+            0.975,
+            -0.162,
+            0.026
+          ],
+          [
+            1,
+            -0.181,
+            0.024
+          ],
+          [
+            1.05,
+            -0.174,
+            0.015
+          ],
+          [
+            1.1,
+            -0.165,
+            0.015
+          ],
+          [
+            1.15,
+            -0.161,
+            0.015
+          ],
+          [
+            1.2,
+            -0.157,
+            0.015
+          ]
+        ]
+      }
+    ]
+  },
+  "r100-23": {
+    "fixture": "r100-23.json",
+    "refAreaScale": 1,
+    "maxMach": 1.35,
+    "aoaDeg": 0,
+    "_provenance": "NASA TR R-100 (Stoney 1961), https://ntrs.nasa.gov/citations/19630004995 , config 23 data sheet PDF p40: C_D,T against Mach, helium-gun free flight, no sting. THE SMALL-MODEL CELL: a 1.00 in body with three fins of 12.4 x its cross-section in exposed planform - the oversized-fin regime goblin-29.CDX1 raised (open-items section 3, Harness coverage) - measured over M0.85-1.25 (the sheet has no data below M0.85, so the subsonic M0.3 end of that question stays unanchored). Values: one read (Claude, 2026-10-11) of the 300-dpi page render, per-column trace calibrated from the gridlines with a local correction for the 0.26 deg scan skew, checked by eye; reading resolution +/-0.003 (from M1.18 the curve lies on the 0.50 gridline). Per-point tolerance (third element) = quadrature of the report's stated accuracy (p6: Delta C_D +/-0.01, Delta M +/-0.01), the reading resolution, and the stated Mach error times the read curve's local slope. INFORMATIONAL (gate false): a single reader, and two geometry approximations (the curved nose section as a power-0.5 transition; fins on the cylinder overhanging the boattail) - see the fixture _notes.",
+    "series": [
+      {
+        "id": "cd-total-r100",
+        "quantity": "cd",
+        "base": "included",
+        "gate": false,
+        "source": "NASA TR R-100 config 23 sheet (PDF p40): measured total C_D,T, fins on; single read; per-point tol = hypot(0.01 stated, 0.003 reading, 0.01 x slope); informational, never counted.",
+        "points": [
+          [
+            0.85,
+            0.303,
+            0.01
+          ],
+          [
+            0.9,
+            0.309,
+            0.011
+          ],
+          [
+            0.95,
+            0.316,
+            0.011
+          ],
+          [
+            0.97,
+            0.334,
+            0.024
+          ],
+          [
+            0.98,
+            0.364,
+            0.032
+          ],
+          [
+            0.99,
+            0.395,
+            0.027
+          ],
+          [
+            1,
+            0.413,
+            0.016
+          ],
+          [
+            1.05,
+            0.454,
+            0.012
+          ],
+          [
+            1.1,
+            0.474,
+            0.011
+          ],
+          [
+            1.15,
+            0.491,
+            0.011
+          ],
+          [
+            1.2,
+            0.499,
+            0.01
+          ],
+          [
+            1.25,
+            0.5,
+            0.01
+          ]
+        ]
       }
     ]
   }

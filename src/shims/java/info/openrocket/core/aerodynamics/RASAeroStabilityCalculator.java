@@ -45,6 +45,7 @@ public class RASAeroStabilityCalculator extends BarrowmanStabilityCalculator {
 			((FinSetCalc) calc).setRogersKbf(rogersKbf);
 			((FinSetCalc) calc).setSupersonicAero(supersonicAero);
 		} else if (calc instanceof SymmetricComponentCalc) {
+			((SymmetricComponentCalc) calc).setRogersKbf(rogersKbf);
 			((SymmetricComponentCalc) calc).setSupersonicAero(supersonicAero);
 		}
 		return calc;
