@@ -18,7 +18,7 @@ The app loads WASM-GC by default and falls back to JS; you only touch this modul
 ```
 engine-java/
   build.gradle            TeaVM build: JS (teavm.js) + WASM-GC (teavm.wasmGC); see "Build" below
-  package.json            no deps, nothing to install, just named `npm run` entry points
+  package.json            no deps, nothing to install: named `npm run` entry points, and what a release packs
   build-engine.mjs        one-step build into dist/  (both targets; --js / --wasm for one)
   dist/                   the build outputs (gitignored); a release publishes them
   .github/workflows/      ci.yml (the checks, on pull requests) + release.yml (a new version on master → GitHub release v<version>)
@@ -138,14 +138,14 @@ A delta of 0 fails `--check` and `--bless` refuses it; delete the patch.
 
 Comparing `src/java` to the patch also can never see upstream moving underneath; the per-patch numbers and upstream hashes are what surface that on an upgrade.
 
-`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request into `dev` or `master` (`.github/workflows/ci.yml`), and so does `npm run audit`.
+`--check` is only meaningful against the exact upstream the extraction was made from, pinned in `extract/UPSTREAM`. CI runs it on every pull request (`.github/workflows/ci.yml`), and so does `npm run audit`.
 
 **At build time nothing is applied**: `src/java/` is committed already in its final state, so Gradle just compiles it. Extraction is a deliberate step you run only on an OpenRocket upgrade (then re-audit each `patches/` file against the new upstream).
 
 ## Build
 
-There is a `package.json` here with no dependencies and nothing to install. It exists only to give
-the Node helper scripts named entry points, so they are discoverable through `npm run`:
+There is a `package.json` here with no dependencies and nothing to install. It gives the Node helper
+scripts named entry points, so they are discoverable through `npm run`, and a release packs it as the simulator's npm package (see [Release](#release)):
 
 ```bash
 npm run audit          # every engine check, in order, stopping at the first failure (CI runs npm test, extract, the build and the floors)
@@ -220,9 +220,12 @@ Bump `version` in `package.json` and merge the change to `master`. That is the w
 - `openrocket-engine.wasm`
 - `openrocket-engine.wasm-runtime.js`
 - `UPSTREAM` (a copy of `extract/UPSTREAM`: the OpenRocket commit the engine is built from)
-- `SHA256SUMS` (`sha256sum` format, over the four files above)
+- `astrarocket-engine-<version>.tgz` (the npm package, below)
+- `SHA256SUMS` (`sha256sum` format, over the five files above)
 
 They are at `https://github.com/AstraRocket/engine-java/releases/download/v<version>/<name>`. The asset names are part of the release: do not rename them.
+
+The tarball is how the simulator takes a release: `web/package.json` there names its URL as a dependency, so `npm ci` installs it. It is `npm pack` of this folder: the three engine files from `dist/` and `extract/UPSTREAM` (`files` in `package.json`), with `package.json`, `README.md` and `LICENSE`. `private` in `package.json` keeps it off the npm registry; it is only ever installed from the release.
 
 ## Tests
 
