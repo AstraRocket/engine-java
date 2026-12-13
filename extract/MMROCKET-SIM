@@ -747,7 +747,41 @@
 # recorded flights, short-bed print splits, weighed .ork files and local EX
 # motor makers, catalogue notices and curve file dates, the curve cache, their
 # /describe API and its deploy, all their own features.
+#
+# 2026-12-13: reviewed e11607a1 through 43324e7f (v0.238 and v0.239,
+# 2026-12-12 to 2026-12-13), 13 commits, 99 files, by git diff. No
+# engine-java or validation/ file changed. Nothing taken.
+#
+# NOZZLES (b38dd8d3): source dates in their nozzle build only, no exit moved;
+# their nozzle data files are unchanged.
+#
+# ALREADY COVERED, .CDX1 PRESSURE (row 191): their import now reads a .CDX1
+# launch-site pressure as RASAero II's sea-level value, and their save writes
+# the sea-level equivalent of the station pressure, 0 when blank. We open no
+# .CDX1; our save already writes desktop's sea-level conversion
+# (OPENROCKET_TO_RASAERO_BAROMETRIC_PRESSURE) and 0 for a standard atmosphere
+# (the host's RASAero launch-site writer).
+#
+# ALREADY COVERED, .ORK ANGLES: their save rounded radial directions and angle
+# offsets to four decimals; ours writes the full double in degrees, as
+# desktop. NOT TAKEN: their extra radians attribute for an exact round trip,
+# which desktop ignores. Measured here: one random angle in four reopens one
+# bit off, at most 4.4e-16 rad.
+#
+# NOT TAKEN, .RKT BORES (decided 2026-12-13): they search for a bore that
+# reopens the wall exactly, and read a wall as (OD - ID) / 2000 in mm. Ours
+# writes ID from the outer radius less the wall in metres, 6 decimals in mm,
+# and reads OD/2000 - ID/2000, both as desktop. Measured here over 32,440
+# tubes (OD 10 to 160 mm, eight common walls), walls reopening exactly: 847
+# (2.6 %) as now, 1,230 (3.8 %) with their search on our reader, 16,554
+# (51.0 %) with their search and their reader; the rest have no exact bore.
+# Drift as now is at most 7.5e-14 of the wall (2.5e-17 m). Kept as desktop.
+#
+# NOT APPLICABLE: the design fingerprint and run-table columns, setting-aware
+# motor and delay names, Auto delay on plugged-only motors, curve notes in
+# their motor chooser, recuration mass checks (curve curation, not taken; see
+# 2026-12-12) and their /describe API, all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = e11607a17665ca7a543f73edbb377fec90502799
-version = 0.237
-dated   = 2026-12-12
+ref     = 43324e7f3f62f693743de60d8e47a5f7dedc7d42
+version = 0.239
+dated   = 2026-12-13
