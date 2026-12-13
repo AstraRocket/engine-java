@@ -61,12 +61,23 @@ jobs:
         if: steps.version.outputs.released == 'false'
         run: node build-engine.mjs
 
+      # The npm package the simulator installs from this release's URL: package.json's `files` (the three engine
+      # files and extract/UPSTREAM).
+      - name: Pack the npm tarball
+        if: steps.version.outputs.released == 'false'
+        run: |
+          npm pack --pack-destination dist
+          ls dist
+
       - name: Add UPSTREAM and SHA256SUMS
         if: steps.version.outputs.released == 'false'
         working-directory: dist
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
           cp ../extract/UPSTREAM UPSTREAM
-          sha256sum openrocket-engine.mjs openrocket-engine.wasm openrocket-engine.wasm-runtime.js UPSTREAM > SHA256SUMS
+          sha256sum openrocket-engine.mjs openrocket-engine.wasm openrocket-engine.wasm-runtime.js UPSTREAM \
+            "astrarocket-engine-${TAG#v}.tgz" > SHA256SUMS
           cat SHA256SUMS
 
       # Asset names are part of the release: do not rename them.
@@ -81,6 +92,7 @@ jobs:
             dist/openrocket-engine.wasm \
             dist/openrocket-engine.wasm-runtime.js \
             dist/UPSTREAM \
+            "dist/astrarocket-engine-${TAG#v}.tgz" \
             dist/SHA256SUMS \
             --title "$TAG" \
-            --notes "OpenRocket engine $TAG, built by TeaVM from $GITHUB_SHA. UPSTREAM names the OpenRocket commit it is extracted from; SHA256SUMS covers the other four assets."
+            --notes "OpenRocket engine $TAG, built by TeaVM from $GITHUB_SHA. UPSTREAM names the OpenRocket commit it is extracted from; SHA256SUMS covers the other five assets; the .tgz is the npm package the simulator installs."

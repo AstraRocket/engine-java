@@ -1,11 +1,17 @@
 {
   "name": "astrarocket-engine",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
-  "description": "Named entry points for the engine's Node helper scripts. The engine itself is a Gradle/TeaVM build; this file carries NO dependencies and needs no install, it exists so the scripts are discoverable via `npm run`.",
+  "description": "Named entry points for the engine's Node helper scripts. The engine itself is a Gradle/TeaVM build; this file carries NO dependencies and needs no install, it exists so the scripts are discoverable via `npm run`. A release packs it with the built engine and extract/UPSTREAM (`files`) as the npm tarball the simulator installs; `private` keeps it off the npm registry.",
   "author": "thZero.com",
   "license": "GPL-3.0",
+  "files": [
+    "dist/openrocket-engine.mjs",
+    "dist/openrocket-engine.wasm",
+    "dist/openrocket-engine.wasm-runtime.js",
+    "extract/UPSTREAM"
+  ],
   "scripts": {
     "audit": "node audit.mjs",
     "test": "node --test \"test/tooling/**/*.test.mjs\"",
