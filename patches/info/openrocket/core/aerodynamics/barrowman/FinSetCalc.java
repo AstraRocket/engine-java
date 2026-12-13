@@ -49,6 +49,7 @@ public class FinSetCalc extends RocketComponentCalc {
 	protected double span = Double.NaN; // Fin span
 	protected double cosGamma = Double.NaN; // Cosine of midchord sweep angle
 	protected double cosGammaLead = Double.NaN; // Cosine of leading edge sweep angle
+	protected double cosGammaTrail = Double.NaN; // Cosine of trailing edge sweep angle
 	protected double rollSum = Double.NaN; // Roll damping sum term
 	
 	protected int interferenceFinCount = -1; // No. of fins in interference
@@ -156,8 +157,24 @@ public class FinSetCalc extends RocketComponentCalc {
 	/**
 	 * PATCH (RASAero): how much body extends behind the fin
 	 * trailing edge, in root chords. Sets the NACA-1307 carryover weight
-	 * min(1, 0.5 + afterbody/rootChord). Walks the parent body and any
-	 * symmetric siblings aft of it inside the same (pod/)stage.
+	 * min(1, 0.5 + afterbody/rootChord).
+	 * <p>
+	 * The afterbody is the PHYSICAL body length behind the fin root trailing
+	 * edge. A fin that overhangs the aft end of its mounting tube leaves a
+	 * negative remainder, which uses up the following parts' length.
+	 * <p>
+	 * The walk follows stations, not child order: the body chain is the parent
+	 * plus every SymmetricComponent sibling in the parent's own container (the
+	 * fin's stage, or its pod), as intervals [position x, + length] in that
+	 * container's frame, sorted by fore station (stable, so ties keep child
+	 * order). From the parent's aft end, a part whose fore end is within the
+	 * tolerance of the body end so far is contiguous and adds its full length; a
+	 * part that starts inside the body so far adds only its length past that
+	 * end; a part wholly inside adds nothing; the first part starting beyond the
+	 * body end is a gap, and nothing later can bridge it. Parts in other stages,
+	 * pods or inner assemblies are not in the chain. The total is clamped at
+	 * zero, so a fin overhanging the whole body gets the flush-base half. A
+	 * remainder within the tolerance of zero is flush.
 	 */
 	private void calculateAfterbodyFactor(FinSet component) {
 		double rootChord = component.getLength();
@@ -166,26 +183,64 @@ public class FinSetCalc extends RocketComponentCalc {
 		if (parent != null && rootChord > MathUtil.EPSILON) {
 			double finTopInParent = component.getAxialOffset(
 					info.openrocket.core.rocketcomponent.position.AxialMethod.TOP);
-			afterLen = Math.max(0, parent.getLength() - (finTopInParent + rootChord));
+			// Signed: negative when the fin root overhangs the parent's aft end.
+			afterLen = parent.getLength() - (finTopInParent + rootChord);
+			if (afterLen < 0 && afterLen > -AFTERBODY_STATION_TOL) {
+				afterLen = 0; // flush with the parent's aft end
+			}
 			RocketComponent grand = parent.getParent();
 			if (grand != null) {
-				boolean after = false;
-				for (int i = 0; i < grand.getChildCount(); i++) {
+				int n = grand.getChildCount();
+				double[] fore = new double[n];
+				double[] aft = new double[n];
+				double[] len = new double[n];
+				int m = 0;
+				for (int i = 0; i < n; i++) {
 					RocketComponent c = grand.getChild(i);
-					if (c == parent) {
-						after = true;
+					if (c == parent || !(c instanceof info.openrocket.core.rocketcomponent.SymmetricComponent)) {
 						continue;
 					}
-					if (after && c instanceof info.openrocket.core.rocketcomponent.SymmetricComponent) {
-						afterLen += c.getLength();
+					double f = c.getPosition().getX();
+					double l = c.getLength();
+					// Stable insertion by fore station.
+					int j = m;
+					while (j > 0 && fore[j - 1] > f) {
+						fore[j] = fore[j - 1];
+						aft[j] = aft[j - 1];
+						len[j] = len[j - 1];
+						j--;
+					}
+					fore[j] = f;
+					aft[j] = f + l;
+					len[j] = l;
+					m++;
+				}
+				// Aft end of the contiguous body so far, in the container's frame.
+				double bodyEnd = parent.getPosition().getX() + parent.getLength();
+				for (int k = 0; k < m; k++) {
+					if (fore[k] > bodyEnd + AFTERBODY_STATION_TOL) {
+						break; // gap: station-ordered, so nothing later can bridge it
+					}
+					if (fore[k] >= bodyEnd - AFTERBODY_STATION_TOL) {
+						afterLen += len[k]; // contiguous
+						bodyEnd = Math.max(bodyEnd, aft[k]);
+					} else if (aft[k] > bodyEnd) {
+						// Overlap: only the length past the previous end. Math.max keeps
+						// TeaVM from re-associating a + (b - c) as (a + b) - c.
+						afterLen += Math.max(0.0, aft[k] - bodyEnd);
+						bodyEnd = aft[k];
 					}
 				}
 			}
+			afterLen = Math.max(0, afterLen);
 			afterbodyFactor = Math.min(1.0, 0.5 + afterLen / rootChord);
 		} else {
 			afterbodyFactor = 1.0;
 		}
 	}
+
+	/** Station tolerance (m) for "flush" and "contiguous" in the afterbody walk. */
+	private static final double AFTERBODY_STATION_TOL = 1e-6;
 	
 	/*
 	 * Calculates the non-axial forces produced by each set of fins.
@@ -521,6 +576,7 @@ public class FinSetCalc extends RocketComponentCalc {
 		macSpan = 0;
 		cosGamma = 0;
 		cosGammaLead = 0;
+		cosGammaTrail = 0;
 		rollSum = 0;
 		double area = 0;
 		double radius = component.getFinFront().getY();
@@ -548,6 +604,12 @@ public class FinSetCalc extends RocketComponentCalc {
 				if (hypot != 0) {
 					cosGammaLead += dy / hypot;
 				}
+
+				dx = chordTrail[i] - chordTrail[i - 1];
+				hypot = MathUtil.hypot(dx, dy);
+				if (hypot != 0) {
+					cosGammaTrail += dy / hypot;
+				}
 			}
 		}
 		
@@ -568,6 +630,7 @@ public class FinSetCalc extends RocketComponentCalc {
 		}
 		cosGamma /= (DIVISIONS - 1);
 		cosGammaLead /= (DIVISIONS - 1);
+		cosGammaTrail /= (DIVISIONS - 1);
 	}
 	
 	///////////////  CNa1 calculation  ////////////////
@@ -729,15 +792,29 @@ public class FinSetCalc extends RocketComponentCalc {
 					pow2(pow2(span) / (finArea * cosGamma)))) / ref;
 		}
 		
-		// Supersonic case
-		if (mach >= CNA_SUPERSONIC) {
-			if (supersonicAero) {
-				// PATCH (RASAero): analytic Busemann terms (no grid,
-				// no M4.9 clamp) scaled to the 2D 4/beta level with the standard
-				// finite-span tip correction.
+		// PATCH (RASAero): with the supersonic model, the analytic supersonic
+		// branch (Busemann terms with no grid and no M4.9 clamp, scaled to the 2D
+		// 4/beta level with the finite-span tip correction) starts at
+		// ssBridgeTopMach(), and the quartic bridge from M0.9 ends there with the
+		// branch's own value and its exact Mach slope.
+		if (supersonicAero) {
+			double mTop = ssBridgeTopMach();
+			if (mach >= mTop) {
 				return finArea * ssaeroScale(mach) * (k1Analytic(mach) + k2Analytic(mach) * alpha +
 						k3Analytic(mach) * pow2(alpha)) / ref;
 			}
+			double sqS = MathUtil.safeSqrt(1 + (1 - pow2(CNA_SUBSONIC)) * pow2(span * span / (finArea * cosGamma)));
+			double subVS = 2 * Math.PI * pow2(span) / ref / (1 + sqS);
+			double subDS = 2 * CNA_SUBSONIC * Math.PI * pow(span, 6) / (pow2(finArea * cosGamma) * ref *
+					sqS * pow2(1 + sqS));
+			double superVS = finArea * ssaeroScale(mTop) * (k1Analytic(mTop) + k2Analytic(mTop) * alpha +
+					k3Analytic(mTop) * pow2(alpha)) / ref;
+			double superDS = finArea * ssSupersonicCNaSlope(mTop, alpha) / ref;
+			return ssBridge(mTop).interpolate(mach, subVS, superVS, subDS, superDS, 0);
+		}
+
+		// Supersonic case
+		if (mach >= CNA_SUPERSONIC) {
 			return finArea * (K1.getValue(mach) + K2.getValue(mach) * alpha +
 					K3.getValue(mach) * pow2(alpha)) / ref;
 		}
@@ -751,12 +828,9 @@ public class FinSetCalc extends RocketComponentCalc {
 		subD = 2 * CNA_SUBSONIC * Math.PI * pow(span, 6) / (pow2(finArea * cosGamma) * ref *
 				sq * pow2(1 + sq));
 
-		// (RASAero: the supersonic endpoint of the bridge scales with the
-		// corrected level so the transonic interpolation stays continuous.)
-		double sscale = supersonicAero ? ssaeroScale(CNA_SUPERSONIC) : 1.0;
-		superV = sscale * finArea * (K1.getValue(CNA_SUPERSONIC) + K2.getValue(CNA_SUPERSONIC) * alpha +
+		superV = finArea * (K1.getValue(CNA_SUPERSONIC) + K2.getValue(CNA_SUPERSONIC) * alpha +
 				K3.getValue(CNA_SUPERSONIC) * pow2(alpha)) / ref;
-		superD = sscale * (-finArea / ref * 2 * CNA_SUPERSONIC / CNA_SUPERSONIC_B);
+		superD = -finArea / ref * 2 * CNA_SUPERSONIC / CNA_SUPERSONIC_B;
 
 		return cnaInterpolator.interpolate(mach, subV, superV, subD, superD, 0);
 	}
@@ -774,39 +848,135 @@ public class FinSetCalc extends RocketComponentCalc {
 	}
 
 	/**
-	 * PATCH (RASAero): sweep relief on fin thickness wave drag.
+	 * PATCH (RASAero): the lowest Mach at which the analytic supersonic fin
+	 * branch is trusted, so the top of the M0.9 quartic bridge.
 	 * <p>
-	 * The simple-sweep cos^2(Gamma_LE) relief is only valid while the leading
-	 * edge is subsonic-normal (Mn = M*cos Gamma &lt; 1); once the LE goes sonic
-	 * the independence principle fails and the section behaves 2D at the
-	 * streamwise Mach (Puckett-Stewart supersonic-LE wings approach the unswept
-	 * 4 tau^2/beta level; DATCOM 4.1.5.1's sweep charts show the same collapse).
-	 * Applying cos^2 at every Mach gives NACA RM A53D02, whose fins have
-	 * tan Gamma_LE = 3 exactly (cos^2 = 0.100), a fin wave drag of 0.00053 at M5
-	 * where ~0.005 is right. So the factor is cos^2 up to Mn 0.9, blends to the
-	 * sheared-wing value over Mn 0.9-1.05, and follows it above.
-	 * <p>
-	 * beta*cos Gamma / beta_n is the sheared-wing strip result
-	 * K (tau/cos Gamma)^2/beta_n * cos^3 Gamma rewritten as a factor on the
-	 * code's unswept K tau^2/beta; it tends to 1 as M grows and is capped at 1
-	 * so sweep never increases thickness drag in this model.
-	 * Unswept fins (cos Gamma = 1) return 1 at every Mach, the same as
-	 * pow2(cosGammaLead).
+	 * The tip-corrected linear result 4/beta*(1 - 1/(2*A*beta)) is exact for a
+	 * rectangular wing once A*beta &gt;= 1 (Jones and Cohen, High Speed Wing
+	 * Theory), i.e. from M = sqrt(1 + 1/A^2). Floored at M1.2, where the
+	 * Busemann alpha terms K2 and K3 (growing as beta^-4 and beta^-7) stay
+	 * bounded, and capped at M1.5, so low-AR fins (A &lt;= 0.894) keep that top.
+	 * The criterion is a rectangular, supersonic-leading-edge result; a swept
+	 * fin's leading edge stays subsonic until M = 1/cos(sweep).
 	 */
-	private double sweepWaveFactor(double mach) {
-		double c2 = pow2(cosGammaLead);
-		double mn = mach * cosGammaLead;
-		if (mn <= 0.9) {
-			return c2;
+	private double ssBridgeTopMach() {
+		if (!(ar > 0)) {
+			return CNA_SUPERSONIC;
 		}
-		if (mn < 1.05) {
-			double t = (mn - 0.9) / 0.15;
-			double s = t * t * (3 - 2 * t);
-			return c2 + (1 - c2) * s;
+		return MathUtil.clamp(Math.sqrt(1 + 1 / pow2(ar)), SS_BRIDGE_MIN_MACH, CNA_SUPERSONIC);
+	}
+
+	private static final double SS_BRIDGE_MIN_MACH = 1.2;
+	private PolyInterpolator ssBridgeInterp = null;
+	private double ssBridgeInterpTop = Double.NaN;
+
+	/** The quartic on [0.9, mTop]: value and slope at both ends, zero curvature at 0.9. */
+	private PolyInterpolator ssBridge(double mTop) {
+		if (ssBridgeInterp == null || ssBridgeInterpTop != mTop) {
+			ssBridgeInterp = new PolyInterpolator(
+					new double[] { CNA_SUBSONIC, mTop },
+					new double[] { CNA_SUBSONIC, mTop },
+					new double[] { CNA_SUBSONIC });
+			ssBridgeInterpTop = mTop;
 		}
-		double beta = MathUtil.safeSqrt(mach * mach - 1);
-		double betaN = MathUtil.safeSqrt(mn * mn - 1);
-		return Math.min(1.0, Math.max(c2, beta * cosGammaLead / betaN));
+		return ssBridgeInterp;
+	}
+
+	/**
+	 * d/dM of the supersonic-model fin CNa per unit fin area,
+	 * ssaeroScale * (K1 + K2 a + K3 a^2), analytic, so the JVM and TeaVM run
+	 * the same operations: the product rule over the scale and all three
+	 * Busemann terms.
+	 */
+	private double ssSupersonicCNaSlope(double mach, double alpha) {
+		double b2 = mach * mach - 1;
+		double beta = MathUtil.safeSqrt(b2);
+		double corr = 1 - 1 / (2 * ar * beta);
+		double scale = 2 * Math.max(corr, 0.25);
+		double dScale = corr > 0.25 ? mach / (ar * beta * b2) : 0;
+		double k = k1Analytic(mach) + k2Analytic(mach) * alpha + k3Analytic(mach) * pow2(alpha);
+		double dk1 = -2 * mach / (beta * b2);
+		double dk2 = -(GAMMA + 1) * pow(mach, 3) / (b2 * b2 * b2) + 2 * mach / (b2 * b2);
+		double p = (GAMMA + 1) * pow(mach, 8) + (2 * pow2(GAMMA) - 7 * GAMMA - 5) * pow(mach, 6) +
+				10 * (GAMMA + 1) * pow(mach, 4) + 8;
+		double dp = 8 * (GAMMA + 1) * pow(mach, 7) + 6 * (2 * pow2(GAMMA) - 7 * GAMMA - 5) * pow(mach, 5) +
+				40 * (GAMMA + 1) * pow(mach, 3);
+		double beta7 = pow(beta, 7);
+		double dk3 = dp / (6 * beta7) - 7 * mach * p / (6 * beta7 * b2);
+		return dScale * k + scale * (dk1 + dk2 * alpha + dk3 * pow2(alpha));
+	}
+
+	/**
+	 * PATCH (RASAero): two-edge sweep relief on fin
+	 * thickness wave drag, for the unnamed airfoil and every named section.
+	 * <p>
+	 * The forward and aft face families are weighted separately, each by its
+	 * own edge's sweep (cosGammaLead, cosGammaTrail, both sampled from the
+	 * chord edges). A family whose edge is supersonic (tan Gamma &lt;= beta)
+	 * takes no relief; a subsonic edge takes chi (p + (1-p) chi^4), chi =
+	 * beta / tan Gamma, where p is the slender-body slope of the face (Ward)
+	 * at lambda = face length / span / tan Gamma. Face lengths are the section
+	 * fractions of the MAC; the weights are the faces' shares of the section's
+	 * thickness drag.
+	 * <p>
+	 * beta: with the supersonic model, the thickness-corrected beta at Mach
+	 * 1.05 or above ({@link #betaEffThickness}); a named section under Kbf
+	 * alone takes the free-stream beta with Mach floored at 1.2.
+	 * <p>
+	 * Unswept fins return 1 at every Mach.
+	 */
+	private double thicknessWaveSweepFactor(double mach, double tau, boolean namedSection,
+			double forwardWeight, double forwardFraction, double aftFraction) {
+		double beta;
+		if (namedSection && !supersonicAero) {
+			beta = Math.sqrt(pow2(Math.max(mach, 1.2)) - 1);
+		} else {
+			beta = betaEffThickness(Math.max(mach, WAVE_PEAK_MACH), tau);
+		}
+		return sectionSweepFactor(beta, forwardWeight, forwardFraction, aftFraction);
+	}
+
+	private double sectionSweepFactor(double beta, double forwardWeight, double forwardFraction, double aftFraction) {
+		if (!(span > 0) || !Double.isFinite(span) || !(beta > 0) || !Double.isFinite(beta)) {
+			return 1.0;
+		}
+		double forward = sweepFamily(beta, cosGammaLead, forwardFraction * macLength);
+		if (forwardWeight == 1.0) {
+			return forward;
+		}
+		double aft = sweepFamily(beta, cosGammaTrail, aftFraction * macLength);
+		if (forward == 1.0 && aft == 1.0) {
+			return 1.0;
+		}
+		return forwardWeight * forward + (1 - forwardWeight) * aft;
+	}
+
+	private double sweepFamily(double beta, double cosine, double faceLength) {
+		if (cosine >= 1) {
+			return 1.0;
+		}
+		if (!(cosine >= Double.MIN_NORMAL)) {
+			return 0.0; // Limit of infinite sweep at finite beta.
+		}
+		double tangent = Math.sqrt(1 - pow2(cosine)) / cosine;
+		if (tangent <= beta) {
+			return 1.0;
+		}
+		double chi = beta / tangent;
+		double p = slenderSweepSlope(faceLength / span / tangent);
+		return Math.min(1.0, chi * (p + (1 - p) * pow2(pow2(chi))));
+	}
+
+	private static double slenderSweepSlope(double lambda) {
+		if (!(lambda > 1e-9) || !Double.isFinite(lambda)) {
+			return 0.0;
+		}
+		// p(lambda) = p(1/lambda). Use the reciprocal above one to avoid
+		// cancellation between large logarithmic terms and overflow when squaring.
+		double x = lambda > 1 ? 1 / lambda : lambda;
+		double delta = 1 - x;
+		double middle = delta > 1e-12 ? pow2(delta) * Math.log1p(-x) : 0.0;
+		return (pow2(1 + x) * Math.log1p(x) + middle - 2 * pow2(x) * Math.log(x)) / (Math.PI * x);
 	}
 
 	/** PATCH (RASAero): thickness-wave transonic band edges. */
@@ -1128,9 +1298,9 @@ public class FinSetCalc extends RocketComponentCalc {
 		if (supersonicAero && crossSection == FinSet.CrossSection.AIRFOIL) {
 			double tc = (macLength > MathUtil.EPSILON) ? thickness / macLength : 0;
 			double wave = thicknessWave(mach, 16.0 / 3.0, tc);
-			// Sweep relief fades out once the LE is supersonic-normal (see
-			// sweepWaveFactor).
-			return wave * sweepWaveFactor(mach) * finArea / conditions.getRefArea();
+			// Two-edge sweep relief (see thicknessWaveSweepFactor).
+			return wave * thicknessWaveSweepFactor(mach, tc, false, 0.5, 0.5, 0.5)
+					* finArea / conditions.getRefArea();
 		}
 
 		// Pressure fore-drag
@@ -1200,7 +1370,7 @@ public class FinSetCalc extends RocketComponentCalc {
 	 * Wave terms are zero subsonic (profile drag lives in the friction form
 	 * factor) and rise through the transonic band: over M0.9-1.05 to a peak
 	 * with the supersonic model on, as a linear ramp over M0.9-1.2 with only
-	 * Kbf on. They are reduced for LE sweep. Blunt-base
+	 * Kbf on. They are reduced for sweep by thicknessWaveSweepFactor. Blunt-base
 	 * sections carry fin base drag baseCD*tau at all Mach (RASAero's "Fin
 	 * Base" component). An explicit LE radius adds swept-cylinder bluntness
 	 * drag on its 2r frontal height (the kernel's rounded-LE Mach fit).
@@ -1219,12 +1389,19 @@ public class FinSetCalc extends RocketComponentCalc {
 		double thicknessFactor; // cd_wave = thicknessFactor * tau^2 / beta
 		double baseFrac = 0;    // blunt-base height as a fraction of thickness
 		double leR = finLeRadius;
+		// The sweep law's face weights and lengths (thicknessWaveSweepFactor).
+		double forwardWeight = 0.5;
+		double forwardFraction = 0.5;
+		double aftFraction = 0.5;
 
 		switch (airfoilSection) {
 			case "hexagonal": {
 				double f1 = Double.isNaN(a1) ? 1.0 / 3.0 : a1;
 				double f2 = Double.isNaN(a2) ? 1.0 / 3.0 : a2;
 				thicknessFactor = 1 / f1 + 1 / f2;
+				forwardWeight = f2 / (f1 + f2);
+				forwardFraction = f1;
+				aftFraction = f2;
 				break;
 			}
 			case "naca":
@@ -1234,6 +1411,9 @@ public class FinSetCalc extends RocketComponentCalc {
 			case "doublewedge": {
 				double m = Double.isNaN(a1) ? 0.5 : MathUtil.clamp(a1, 0.1, 0.9);
 				thicknessFactor = 1 / (m * (1 - m));
+				forwardWeight = 1 - m;
+				forwardFraction = m;
+				aftFraction = 1 - m;
 				break;
 			}
 			case "biconvex":
@@ -1243,11 +1423,17 @@ public class FinSetCalc extends RocketComponentCalc {
 				double f1 = Double.isNaN(a1) ? 1.0 / 3.0 : a1;
 				thicknessFactor = 1 / f1;
 				baseFrac = 1;
+				forwardWeight = 1;
+				forwardFraction = f1;
+				aftFraction = 0;
 				break;
 			}
 			case "singlewedge":
 				thicknessFactor = 1;
 				baseFrac = 1;
+				forwardWeight = 1;
+				forwardFraction = 1;
+				aftFraction = 0;
 				break;
 			default:
 				throw new UnsupportedOperationException(
@@ -1270,9 +1456,7 @@ public class FinSetCalc extends RocketComponentCalc {
 				wave = wave12 * (mach - 0.9) / 0.3;
 			}
 		}
-		// The LE-sonic fade of the sweep relief (sweepWaveFactor) applies only
-		// with supersonicAero; with only Kbf on, the plain cos^2 relief is used.
-		wave *= supersonicAero ? sweepWaveFactor(mach) : pow2(cosGammaLead);
+		wave *= thicknessWaveSweepFactor(mach, tau, true, forwardWeight, forwardFraction, aftFraction);
 
 		// Blunt trailing edge: fin base drag on the base frontal height.
 		double base = baseFrac * baseCD * tau;

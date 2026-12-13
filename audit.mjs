@@ -70,7 +70,7 @@ const STEPS = [
   [
     'scorecards',
     () =>
-      node('validation/score.mjs', '--check-floors') && node('validation/score.mjs', '--supersonic', '--check-floors'),
+      node('validation/score.mjs', '--check-floors') && node('validation/score.mjs', '--mmrocket', '--check-floors'),
   ],
 ];
 

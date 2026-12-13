@@ -13,57 +13,80 @@ target alone). `score.mjs` imports `dist/openrocket-engine.mjs` directly and
 installs its own stdout sinks, so once it is built node alone is enough.
 
 ```
-node validation/score.mjs                    # classic Extended Barrowman (flag off)
-node validation/score.mjs --supersonic       # the opt-in supersonic aero model
+node validation/score.mjs                    # classic Extended Barrowman (flags off)
+node validation/score.mjs --mmrocket         # the MMRocket model: Rogers Kbf, supersonic aero, stubby-nose floor
 node validation/score.mjs --strict           # exit 1 unless every gate point passes
 ```
 
-`--strict` (also `npm run validate:strict`) is the goal, not a gate: with 13 of 135
-points passing on the classic model and 61 on the supersonic one, it fails today
-by design. CI gates on the ratchet in `floors.json` instead.
+`--strict` (also `npm run validate:strict`) is the goal, not a gate: it fails
+today by design. CI gates on the ratchet in `floors.json` instead, one floor per
+model (`npm run validate` and `validate:mmrocket`, each with `--check-floors`).
+The MMRocket model is scored as mmrocket-sim flies it, with all three of its
+flags on together; the flags are not gated one at a time.
+
+## Where the anchors come from
+
+`anchors.json`, `fixtures/` and `digitize/` are mmrocket-sim's validation set
+(GPL-3.0, see `../ATTRIBUTION.md`), taken whole at the commit that
+`../extract/MMROCKET-SIM` records as last reviewed, with `_expect` pins added to
+each fixture. Each mmrocket-sim review checks their `validation/` as well as
+their Java, and brings a changed anchor set over in the same way, so the two
+score the same points.
+
+`score.mjs` is ours: it scores what theirs scores (the same quantities, per-point
+tolerances and gate predicate) and adds the fixture pins, the gated-set hash and
+the floors. Run on mmrocket-sim's own engine build it gives their published
+totals, so a difference between their scores and ours is a difference between
+the engines, not the harness.
 
 ## Scoreboard
 
-The current anchors have 135 gate points.
-
-The two scorecards were regenerated on 2026-11-05 from the committed
-engine and match a live run row for row. Regenerate them after any engine
-rebuild (see below).
+The current anchors have 178 gate points.
 
 | Model | Gate points | Scorecard |
 |---|---|---|
-| Classic Extended Barrowman | **13/135 (9.6%)** | `scorecard-classic.md` |
-| Supersonic model | **61/135 (45.2%)** | `scorecard-supersonic.md` |
+| Classic Extended Barrowman | **29/178 (16.3%)** | `scorecard-classic.md` |
+| MMRocket model | **79/178 (44.4%)** | `scorecard-mmrocket.md` |
+
+mmrocket-sim's own engine scores 79 with the same flags. Where upstream
+OpenRocket and mmrocket-sim disagree, the classic model follows upstream and
+the MMRocket model follows mmrocket-sim.
 
 Scoring conditions: Basic Finner scores at α = 2° (its free-flight fits ride
 at finite yaw; see the `_aoaNote` in anchors.json); everything else at α = 0.
 
-After any engine rebuild, regenerate both current scorecards and read the diff:
+After any engine rebuild, regenerate both scorecards and read the diff:
 
 ```
 node validation/score.mjs > validation/scorecard-classic.md
-node validation/score.mjs --supersonic > validation/scorecard-supersonic.md
+node validation/score.mjs --mmrocket > validation/scorecard-mmrocket.md
 ```
 
 ## Files
 
-- `fixtures/*.json`: RocketTree fixtures for the tunnel models (each file's
-  `_notes` records its modeling approximations):
-  - `arcas-short.json` / `arcas-long.json`: NASA TN D-4013/D-4014 sounding
-    rocket, ogive + swept fins, data to M4.63
+- `fixtures/*.json`: RocketTree fixtures for the measured models (each file's
+  `_notes` records its sources and modeling approximations):
+  - `arcas-short.json`, `arcas-short-nosection.json`, `arcas-long.json` and the
+    two `-finsoff` bodies: NASA TN D-4013/D-4014 ARCAS sounding rocket tunnel
+    models, fins on and off, data to M4.63
   - `basic-finner.json`: Army-Navy Basic Finner, cone + rectangular fins,
     free-flight data to M4.47
-  - `hb2.json`: AGARD HB-2 blunt cone-cylinder-flare, finless body anchor to
-    M10 (the spherical nose cap is modeled as a sharp cone; the kernel has no nose-bluntness model)
+  - `hb2.json`: AGARD HB-2 blunt cone-cylinder-flare on the AEDC drawing
+    contour, finless body anchor to M10
+  - `rma53d02.json`: NACA RM A53D02 free-flight model, highly swept fins
+  - `r100-*.json`: NASA TR R-100 afterbody and boattail configurations, with
+    and without fins; some are only the reference body a `cdDelta` series
+    subtracts
+- `digitize/`: how the TN D-4013 fins-on curves were read and their per-point
+  tolerances worked out (`d4013-finson-budget.mjs` reproduces every tolerance
+  in the ARCAS `cd-transonic-tunnel` series)
 - `floors.json`: the CI ratchet: gate count, gated-set hash and the two score
   floors, read by `score.mjs --check-floors`
 - `anchors.json`: machine-readable anchor tables (units/conventions in its
   `_readme`; `gate: false` series are informational)
 - `score.mjs`: builds each fixture, runs `aeroSweep` (which emits CD
   power-off/on + CP + CNα per Mach), interpolates at anchor Machs, grades
-- `scorecard-classic.md`: the current classic Extended Barrowman scorecard
-  (flag off): **13/135 gate points**
-- `scorecard-supersonic.md`: the current supersonic-model scorecard: **61/135**
+- `scorecard-classic.md`, `scorecard-mmrocket.md`: the current scorecards
 
 ## Baseline reading (why almost everything fails, and why that's fine)
 
@@ -87,11 +110,13 @@ Keep gates honest: never widen a tolerance to make a model pass; the
 tolerances come from the datasets' own stated accuracies.
 
 That rule is enforced, not only stated. The scorecard prints a sha256 of the
-gated set (every gated point's series, Mach, anchor and tolerance). CI runs
+gated set (every gated point's series, Mach, anchor and tolerance, and the geometry
+of its fixture and any reference fixture). CI runs
 `score.mjs --check-floors`, which takes the gate count, that hash and the two
 score floors from `floors.json`, the one place they live, so a widened tolerance
 or a swapped gate flag fails even when the gate count holds. Each fixture's `_expect.aero` pins its own
-drag, CNa and CP at Mach 0.5 and 2.0 under both models, so a fixture that stops
+drag, CNa and CP at Mach 0.5 and 2.0 under both models (reference
+fixtures included), so a fixture that stops
 modeling its rocket fails before it is scored. A deliberate aero model change
 re-records those with `node validation/score.mjs --record-expect`.
 

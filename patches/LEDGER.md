@@ -1825,3 +1825,69 @@ by review of the baseline diff.
 - `src/shims/java/info/openrocket/core/startup/Application.java` (our shim) `69eae494991d`. WHY: only the
   Javadoc on `getTranslator` changed, to say hosts parse the bare DebugTranslator's `[Key]` form to localize
   warnings instead of naming one host's file. No code changed and upstream's `Application.java` is unchanged.
+
+## Supersonic base floor and two-edge fin sweep relief - 2026-12-12
+
+Taken from mmrocket-sim v0.235 (the review in `extract/MMROCKET-SIM`). Both change results only with Kbf or the
+supersonic model on; Classic is unchanged.
+
+- `info/openrocket/core/aerodynamics/barrowman/FinSetCalc.java` `aa49aaf0fc08`. WHY: thickness wave drag on fins is
+  relieved for sweep by a two-edge law in place of cos squared of the leading-edge sweep and its sonic fade. The
+  forward and aft face families each take their own edge's sweep, `cosGammaTrail` being new and sampled from the
+  trailing edge as `cosGammaLead` is from the leading edge, weighted by the faces' shares of the section's thickness
+  drag, with Ward's slender-body slope for a subsonic edge. Beta is the thickness-corrected one at Mach 1.05 or above
+  for the unnamed airfoil and under the supersonic model, and the free-stream one with Mach floored at 1.2 for a named
+  section under Kbf alone. Their research switches to turn either law off are not carried: the old law is gone.
+- `info/openrocket/core/aerodynamics/barrowman/SymmetricComponentCalc.java` `dd45b5c6d1fc`. WHY: comment only. The
+  supersonic nose CNa slopes are an empirical fit, not bracketed by theory.
+- `info/openrocket/core/aerodynamics/BarrowmanDragCalculator.java` `314fc23d7131`. WHY: comment only. The stock
+  friction fit is no longer called Van Driest II.
+- `RASAeroDragCalculator` (our shim, not fingerprinted). WHY: `effectiveBaseCD` takes, from Mach 1.3 to 4.0 inclusive
+  with either model on, the greater of its value and NASA TR R-100 Fig. 3's turbulent base-pressure magnitude,
+  linearly interpolated. It is the shared coefficient, so body bases, steps, blunt fin trailing edges, tube fins and
+  lugs all move. The table ends at Mach 4.00 above the 0.25/M branch, so the coefficient steps down 2 percent just
+  above it, as measured. The Mach 3.5 friction fade's target is described as an engineering fit, not Van Driest II.
+
+Results: the parity golden moved two values of 409, the supersonic model's base drag at Mach 2 and 4
+(`ssaerocd.2.0`, `ssaerocd.4.0`), by the floor. The validation fixtures' pins were re-recorded and both scorecards
+regenerated. The supersonic scorecard reads 60 of 135 gate points, from 61: ARCAS Short's transonic Mach 1.1 point
+fails, by the sweep law. The base floor narrows Basic Finner's drag deficit and widens the ARCAS and HB-2 excess.
+The same day, `validation/` moved to mmrocket-sim's current 178-point anchor set, and its floors were set
+there (see its README).
+
+## Afterbody walk in station order and the supersonic fin CNa bridge - 2026-12-12
+
+Taken from mmrocket-sim (the review in `extract/MMROCKET-SIM`, its rows 75 and 88).
+
+- `info/openrocket/core/aerodynamics/barrowman/FinSetCalc.java` `04d4989566e6`. WHY: two changes. The NACA 1307
+  afterbody factor walks the parent's symmetric siblings in station order from the parent's aft end instead of in
+  child order after it: a contiguous part adds its length, an overlapping one only its length past the body so far,
+  one wholly inside adds nothing, and the first gap ends the walk, within a 1e-6 m tolerance; a fin root overhanging
+  the parent's aft end now subtracts. The factor weights the body carryover only under the supersonic model, so Classic
+  is unchanged. Under the supersonic model the analytic fin CNa branch starts at
+  sqrt(1 + 1/AR^2), clamped to Mach 1.2 to 1.5, instead of Mach 1.5, and the M0.9 quartic bridge ends there on the
+  branch's value and its analytic Mach slope, where it used to end at Mach 1.5 on the table value and a fixed slope,
+  both scaled.
+
+Results: the parity golden moved one value of 409, the supersonic model's CNa at Mach 1.2 (`ssaero.1.2`), by the
+bridge. The validation fixtures' pins were re-recorded; ARCAS Short's CNa moved by the afterbody walk. The same day
+the validation gate moved from separate Kbf and supersonic floors to one MMRocket floor, the three flags as
+mmrocket-sim flies them (see `validation/README.md`).
+
+## Joint-angle ogive wave drag and the stubby ogive floor under the MMRocket flags - 2026-12-12
+
+The rule for a divergence between upstream and mmrocket-sim: flag off, upstream OpenRocket wins; under the MMRocket
+model's flags, mmrocket-sim wins.
+
+- `info/openrocket/core/aerodynamics/barrowman/SymmetricComponentCalc.java` `bf6712b2ce6f`. WHY: upstream sets a
+  tangent ogive's `sinphi` to zero and builds every ogive's wave drag from a cone of the same length and base. With
+  Kbf or the supersonic model on, an ogive (nose or transition) takes mmrocket-sim's branch instead: the slope over
+  the aft 1 percent of the shape, measured for the tangent ogive too (`jointSinphi`), for the ogive interpolator,
+  the analytic branch above it and the subsonic Newtonian value. A nose ogive the Fleeman branch takes is unchanged.
+  With the same flags and the stubby-nose floor on, an OGIVE nose takes the floor too (their row 89), held at
+  every tabulated Mach. The class gains a `setRogersKbf`, set by both RASAero calculator shims. Flag off it is
+  upstream, unchanged.
+
+Results: no parity value moved. The validation fixtures' pins were re-recorded (HB-2's ogive shoulder fairing
+moves). The MMRocket scorecard reads 79 of 178, mmrocket-sim's score with the same flags; HB-2's zero-lift CD at
+Mach 2 reads 1.0910 against their 1.0910. The floor moved to 79.
