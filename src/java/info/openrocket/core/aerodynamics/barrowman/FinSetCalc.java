@@ -1339,6 +1339,11 @@ public class FinSetCalc extends RocketComponentCalc {
 			return 0.0;
 		}
 
+		// PATCH (RASAero): an airfoil section's base is in sectionPressureCD.
+		if (airfoilSection != null && (rogersKbf || supersonicAero)) {
+			return 0.0;
+		}
+
 		double cd = 0;
 
 		// Trailing edge drag

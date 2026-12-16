@@ -814,6 +814,11 @@
 # NOT APPLICABLE: their catalog refresh, altimeter readout, wind-angle reserve,
 # roll-rate label, model notes, RASAero fin can import, 22.02 automatic
 # diameter notices and /describe API, all their own features.
+#
+# KNOWN DIFFERENCE, KEPT (2026-12-16): roll force on canted fins. Ours has the
+# newer OpenRocket's wing-incidence factor on both models, theirs 24.12's
+# 1 + tau, 1.2 to 1.8 times ours. Marked in engine-astra's
+# goldens/mmrocket-exceptions.json until they take the newer OpenRocket.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
 ref     = f1797854822e92496670fb1816151085187720a3
 version = 0.249

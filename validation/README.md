@@ -39,6 +39,44 @@ the floors. Run on mmrocket-sim's own engine build it gives their published
 totals, so a difference between their scores and ours is a difference between
 the engines, not the harness.
 
+## Against mmrocket-sim itself
+
+`node validation/mmrocket-sim.mjs` (`npm run validate:mmrocket-sim`, also in CI)
+holds the MMRocket model to the answers of the engine mmrocket-sim ships, at
+the commit `../extract/MMROCKET-SIM` records. `mmrocket-sim.json` has 249
+designs, each with:
+
+- its drag, CP and CNa from Mach 0.25 to 5 at 0 and 4 degrees, held to 1e-6
+  relative;
+- CN, Cm, roll (forcing, damping and total), and the pitch and yaw damping
+  moments in two turns, at Mach 0.3 to 4, held to 2e-6. The facade gives no
+  such totals, so `../test/mmrocket/ForcesMain.java` reads them on the JVM,
+  and this check needs Java;
+- for 222 of them, its drag from Mach 0.25 to 5 with a motor burning through a
+  nozzle half as wide as its mount, held to 1e-6;
+- for 11, a flight in wind from a tilted rod, held to 1 % on apogee, top speed
+  and time to apogee.
+
+**Known difference, excepted since 2026-12-16:** roll forcing and total roll on
+the 63 designs with canted fins. Ours uses the wing-incidence factor of newer
+OpenRocket on both models, where mmrocket-sim uses `1 + tau`; its forcing is
+1.2 to 1.8 times ours. It stays until mmrocket-sim takes the newer OpenRocket.
+
+Exceptions are listed in engine-astra's `goldens/mmrocket-exceptions.json`
+(designs, turning figures, reason); `npm run goldens:mmrocket` there copies
+them into both engines' answers. Everything else about those designs is still
+held, and an excepted figure that matches again fails the check until its
+exception is taken out.
+
+The two engines sit on different OpenRocket versions, so the designs are ones
+both build as the same rocket: every part in the airflow at the same station
+and length. Rail buttons, nozzle exits and automatic radii, which the versions
+read differently, are taken out first. A flight is held where both also give
+the rocket the same mass and center of gravity.
+
+After each mmrocket-sim review, record the answers again with
+`npm run goldens:mmrocket` in engine-astra, which holds astra to the same file.
+
 ## Scoreboard
 
 The current anchors have 217 gate points.
@@ -95,6 +133,8 @@ node validation/score.mjs --mmrocket > validation/scorecard-mmrocket.md
   The boattail sets are all informational. They score `cdBase` (base drag, times
   the series' `baseAreaRatio` when it has one), `cdTailPressure` (the tail's
   pressure drag) and `cdTail` (both), swept at each point's exact Mach
+- `mmrocket-sim.mjs`, `mmrocket-sim.json`: the check against mmrocket-sim's own
+  answers, and the answers
 - `score.mjs`: builds each fixture, runs `aeroSweep` (which emits CD
   power-off/on + CP + CNα per Mach), interpolates at anchor Machs, grades
 - `scorecard-classic.md`, `scorecard-mmrocket.md`: the current scorecards

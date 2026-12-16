@@ -147,6 +147,14 @@ teavm.wasmGC {
     fastGlobalAnalysis = true
 }
 
+// The MMRocket model's forces on a turning rocket, for validation/mmrocket-sim.mjs.
+tasks.register('mmrocketForces', JavaExec) {
+    dependsOn 'classes'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'mmrocket.ForcesMain'
+    args = [project.findProperty('forcesIn') ?: '', project.findProperty('forcesOut') ?: '']
+}
+
 // JVM reference run of the parity harness; test/parity/parity.mjs compares the TeaVM-JS output
 // against it for bit-identical fidelity.
 tasks.register('parityJvm', JavaExec) {
