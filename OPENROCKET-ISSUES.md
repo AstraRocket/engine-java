@@ -1,0 +1,185 @@
+# Known issues in OpenRocket
+
+Faults we have found in stock OpenRocket, whether its `unstable` branch has fixed them, and what our engines do about each.
+
+**Last checked:** `e91a3a29f` (2026-12-04), by reading the source of every entry. Numbers marked "measured" come from the record each entry names, not from a new run.
+
+**What belongs here:** a fault in OpenRocket's own code. These go elsewhere:
+
+- why and how we patch a file: [patches/LEDGER.md](patches/LEDGER.md)
+- ways `astra` differs from OpenRocket by design: `DIVERGENCE.md` in engine-astra
+- mmrocket-sim reviews: [extract/MMROCKET-SIM](extract/MMROCKET-SIM)
+
+**The rule for fixes:** Classic follows OpenRocket, faults included, and the MMRocket model follows mmrocket-sim. A fix in Classic is an exception, and its entry says so.
+
+## Summary
+
+| ID | Issue | Effect | Classic | MMRocket model | Needs a patch to OpenRocket? | Submitted | Fixed in OpenRocket? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [OR-1](#or-1-thrust-curve-points-ignore-the-ignition-time) | Thrust curve points ignore the ignition time | Flight accuracy | Same as OpenRocket | Fixed | Yes | No | No |
+| [OR-2](#or-2-base-drag-is-wrong-around-in-line-pods) | Base drag is wrong around in-line pods | Drag | Same as OpenRocket | Fixed | Yes | No | No |
+| [OR-3](#or-3-off-axis-tubes-and-single-motors-lose-roll-inertia) | Off-axis tubes and single motors lose roll inertia | Roll rate | Fixed | Fixed | Yes | No | No |
+| [OR-4](#or-4-a-self-crossing-fin-outline-is-dropped-without-telling-the-caller) | A self-crossing fin outline is dropped without telling the caller | Wrong fin flown | Refused with an error | Refused with an error | Yes | No | No |
+| [OR-5](#or-5-a-failed-coast-simulation-ends-in-a-null-pointer) | A failed coast simulation ends in a null pointer | Misleading error | Reported clearly | Reported clearly | Yes | No | No |
+| [OR-6](#or-6-some-sums-run-in-random-order) | Some sums run in random order | Last digits | Mostly fixed | Mostly fixed | Yes | No | No |
+| [OR-7](#or-7-an-operator-after-a-custom-function-joins-its-last-argument) | An operator after a custom function joins its last argument | Wrong expression value | Same as OpenRocket | Same as OpenRocket | Yes, ask first | No | No |
+| [OR-8](#or-8-indexing-a-missing-series-throws) | Indexing a missing series throws | Flight lost | Fixed | Fixed | Yes | No | No |
+| [OR-9](#or-9-expression-checks-let-bad-input-through) | Expression checks let bad input through | NaN or a crash in flight | Refused with an error | Refused with an error | Yes | No | No |
+| [OR-10](#or-10-rocksim-import-misreads-surface-and-line-densities) | RockSim import misreads surface and line densities | Part mass | Not in the engine | Not in the engine | Yes | No | No |
+| [OR-11](#or-11-nan-at-zero-airspeed-in-the-drag-and-roll-calculators) | NaN at zero airspeed in the drag and roll calculators | Failed flights, NaN in flight data | Fixed | Fixed | No | Not needed | Yes, `e6a80c6de` (2026-12-04) |
+| [OR-12](#or-12-a-tube-fin-set-of-zero-length-fails-the-flight) | A tube fin set of zero length fails the flight | Failed flight | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
+
+**Submitted** is "No" where our records show nothing sent to OpenRocket. Check their issue tracker for an existing report before sending one. Credit mmrocket-sim on the entries it found.
+
+## Simulation and aerodynamics
+
+### OR-1: Thrust curve points ignore the ignition time
+
+- **Where:** `simulation/BasicEventSimulationEngine.java`, the `IGNITION` case.
+- **Problem:** at ignition, OpenRocket queues an event at each point of the thrust curve so that the simulation steps land on them. It uses the motor's own times, counted from 0, and does not add the ignition time.
+- **Affects:** any motor lit after launch, such as an airstart or an upper stage. Motors lit at launch are fine.
+- **Measured:** with a motor lit 0.537 s after launch and a 0.1 s time step, the steps land on 3 of its 13 curve points. With the fix they land on all 13.
+- **Fix:** add the ignition time to each point, and skip points already past.
+- **Ours:** fixed in the MMRocket model only, in both engines.
+- **Patch to OpenRocket:** Yes. Small. Our patch to the same file works once its on/off switch is removed.
+- **Record:** LEDGER, "In-line pod bases and a late motor's curve points", 2026-12-15. Found by mmrocket-sim.
+
+### OR-2: Base drag is wrong around in-line pods
+
+- **Where:** `aerodynamics/BarrowmanDragCalculator.java`, `calculateSymmetricComponentBaseArea` and `isTerminalSymmetricComponent`.
+- **Problem:** to decide whether a base is exposed, OpenRocket asks the component tree for the next body part. It can miss a part that continues the body from inside an in-line pod. The tube ahead is then charged its whole base as well as the pod's own. Nozzle relief is also applied to each stage or pod separately, although they share one base.
+- **Affects:** designs that continue the body inside a pod on the centerline, such as a boat tail in a pod.
+- **Measured:** base drag coefficient, power off, of one rocket with the same boat tail drawn two ways:
+
+  | Mach | Tail as the next part | Tail in an in-line pod |
+  | --- | --- | --- |
+  | 0.3 | 0.084 | 0.216 |
+  | 0.9 | 0.144 | 0.369 |
+  | 1.5 | 0.107 | 0.273 |
+
+- **Fix:** look for what covers a base by its position along the centerline, not by tree order, and give the nozzle relief to the aftmost base.
+- **Ours:** fixed in the MMRocket model only, in both engines.
+- **Patch to OpenRocket:** Yes. Large. Our fix is a separate class (`InlinePodBases.java`) called from two hooks, so it has to be worked into OpenRocket's calculator. Open an issue first to agree on the approach.
+- **Record:** LEDGER, same entry as OR-1; the `mmrpod.*` lines of `test/parity/golden.txt`. Found by mmrocket-sim.
+
+### OR-3: Off-axis tubes and single motors lose roll inertia
+
+- **Where:** `masscalc/MassCalculation.java`, `calculateMountData`; `rocketcomponent/RingComponent.java`, `getRotationalUnitInertia`.
+- **Problem:** a mass at distance r from the roll axis should add m·r² to the roll inertia. OpenRocket adds it for motors only when a mount holds more than one, and never adds it for the tubes themselves.
+- **Affects:** split clusters, and any single tube or ring placed off the axis. Only the roll rate transient changes. Altitude, CG and CP do not.
+- **Measured:** two motors 15 mm off the axis have 4.9% less loaded roll inertia drawn as two separate tubes than as one `double` cluster.
+- **Fix:** add the term for every instance, at any count, for tubes and motors.
+- **Ours:** fixed in both models and both engines. This is a deliberate exception to the rule.
+- **Patch to OpenRocket:** Yes. Medium. Our two patched files are the starting point. They leave the CG of an off-axis tube on the axis, which OpenRocket may want corrected too.
+- **Record:** LEDGER, "Off-axis tubes and motors carry their roll inertia", 2026-09-27. Found by mmrocket-sim.
+
+### OR-4: A self-crossing fin outline is dropped without telling the caller
+
+- **Where:** `rocketcomponent/FreeformFinSet.java`, `setPoints`.
+- **Problem:** if the new outline crosses or touches itself, OpenRocket puts the old one back and only writes to the log. The caller cannot tell that the outline was refused.
+- **Affects:** code that builds a fin from stored points. The old outline is then the default fin, so a different rocket flies with no error.
+- **Measured:** a crossing outline gave a length of 0.325 m and a CP of 0.2588 m, exactly the default fin's. The legal outline it was made from gives 0.300 m and 0.2454 m.
+- **Fix:** report the refusal, by a return value, a flag or a warning.
+- **Ours:** both engines refuse the design and name the fin set.
+- **Patch to OpenRocket:** Yes. Small in the core: our patch adds a flag that says the outline was refused. Desktop also has to show it to the user, which we have not written.
+- **Record:** LEDGER, "A refused fin outline is no longer flown as the default fin", 2026-09-27. Found by mmrocket-sim.
+
+### OR-5: A failed coast simulation ends in a null pointer
+
+- **Where:** `simulation/BasicEventSimulationEngine.java`, `computeCoastTime` and its caller in the recovery deployment case.
+- **Problem:** if the nested coast simulation fails with anything but a `SimulationException`, `computeCoastTime` logs it and returns null. The caller uses the result without a check, so the real cause is replaced by a `NullPointerException`.
+- **Affects:** deployments that need the optimum delay, and only when the coast simulation hits an unexpected error.
+- **Fix:** check for null, or pass the original error on.
+- **Ours:** the flight still fails in both engines, with a message that names the failed coast estimate. engine-java runs OpenRocket's code unchanged and recognizes the failure in its facade (`CoastFailureProbe`).
+- **Patch to OpenRocket:** Yes. Small. A null check, or passing the error on. Our fix is in the facade, so this one has to be written fresh.
+- **Record:** `PORT.md` in engine-astra, "Fixed in the kernel on the way".
+
+### OR-6: Some sums run in random order
+
+- **Where:** `util/MonitorableSet.java` (deployed recovery devices), `rocketcomponent/FlightConfiguration.java` (motors), `rocketcomponent/InstanceMap.java` (active components), `aerodynamics/FlightConditions.java` (nozzle exit areas).
+- **Problem:** these collections are ordered by hash, and the hashes come from random component ids. Floating point sums over them can change in the last digits each time the same design is loaded. Motor events at the same instant can also swap order.
+- **Affects:** repeatability, not accuracy. A plain sum needs three or more items to change.
+- **Fix:** use insertion-ordered collections (`LinkedHashSet`, `LinkedHashMap`).
+- **Ours:** engine-java fixes the first three and keeps the nozzle areas as OpenRocket has them. `astra` sums in a fixed order everywhere.
+- **Patch to OpenRocket:** Yes. Small. Our patches swap the collection types. The nozzle areas need the same change, which we have not written.
+- **Record:** LEDGER, "The 23 patches" and "Deployed recovery devices sum in deployment order", 2026-11-26; "Thrusting nozzle areas are summed in motor order" in engine-astra's `DIVERGENCE.md`.
+
+### OR-12: A tube fin set of zero length fails the flight
+
+- **Where:** `aerodynamics/barrowman/TubeFinSetCalc.java`, the constructor.
+- **Problem:** the aspect ratio is the tube's diameter divided by its length. At zero length that is infinite, and the lift formula then divides infinity by infinity. The lift is NaN, and the flight stops with "BUG: Simulation resulted in not-a-number (NaN) value for params.a, please report a bug".
+- **Affects:** only a tube fin set whose length is exactly 0. Desktop's length field allows it.
+- **Measured:** the same rocket flies with the length set to 0.05 m and fails at 0.
+- **Fix:** rearrange the lift formula so the length is never a divisor: replace `arprime / (1 + arprime)` with `4 * innerRadius / (Math.PI * chord + 4 * innerRadius)`. Zero length then gives zero lift. In a trial on the JVM the failing rocket flew, and the 0.05 m one kept the same flight figures.
+- **Ours:** kept as OpenRocket has it, in both models and both engines. All report OpenRocket's message.
+- **Patch to OpenRocket:** Yes. Small. One line, not written as a patch yet.
+- **If OpenRocket fixes it:** the simulator's `jvmSemantics.kernel.test.ts` uses this design to get a NaN error, and will need another one.
+- **Record:** this entry. Found 2026-12-15, while replacing the design OR-11 fixed in that test.
+
+## Custom expressions
+
+### OR-7: An operator after a custom function joins its last argument
+
+- **Where:** `de/congrace/exp4j/OperatorToken.java`, `mutateStackForInfixTranslation`.
+- **Problem:** the parser takes built-in functions off its stack before an operator, but not custom ones. `lclip(h,5)+1` is calculated as `lclip(h,5+1)`.
+- **Affects:** expressions with an operator straight after one of OpenRocket's own functions. The result is wrong, with no warning.
+- **Workaround:** put the function call in its own brackets or last: `1+lclip(h,5)`.
+- **Fix:** handle custom functions the way built-in functions are handled.
+- **Ours:** kept as OpenRocket has it in both engines, so that the numbers match desktop's.
+- **Patch to OpenRocket:** Yes, ask first. Small, but it changes the results of saved expressions that rely on today's behavior. Once OpenRocket fixes it, our engines follow.
+- **Record:** LEDGER, "Custom expressions", 2026-11-23.
+
+### OR-8: Indexing a missing series throws
+
+- **Where:** `simulation/customexpression/IndexExpression.java`, `evaluate`.
+- **Problem:** for an index such as `h[t-0.5]`, the series is read from the flight branch and used without a null check. If the branch does not hold that series, a `NullPointerException` ends the flight.
+- **Affects:** flights with an indexed expression whose series is missing from a branch.
+- **Fix:** treat the value as unknown, as other failed expressions are.
+- **Ours:** the value is unknown and the flight goes on.
+- **Patch to OpenRocket:** Yes. Small. A null check. Our fix is part of a larger cache, so this one has to be written fresh.
+- **Record:** LEDGER, "Custom expressions", `PATCH(expression-cache)`.
+
+### OR-9: Expression checks let bad input through
+
+- **Where:** `simulation/customexpression/CustomExpression.java`, `checkExpression` and `checkSymbol`.
+- **Problem:** three gaps in the checks:
+  - Only the outer formula is built, never calculated, so `h*` and `h[nope]` pass and then give NaN for the whole flight.
+  - Curly brackets are accepted as brackets but not checked for balance. An unbalanced one ends in a `ClassCastException` at the first step.
+  - The check for a symbol already in use leaves the symbol itself out of the list it searches, so it never finds a clash. A symbol can replace a built-in one.
+- **Affects:** anyone who mistypes an expression or reuses a symbol.
+- **Fix:** calculate the formula once as part of the check, balance `{}`, and compare symbols with the other expressions and the built-in types.
+- **Ours:** all three are refused with a reason.
+- **Patch to OpenRocket:** Yes. Medium. Our trial calculation can be reused. The bracket and symbol checks are in our own facade and have to be rewritten for `CustomExpression.java`.
+- **Record:** LEDGER, "Custom expressions", `PATCH(expression-check)` and "The facade".
+
+## File import
+
+### OR-10: RockSim import misreads surface and line densities
+
+- **Where:** `file/rocksim/importt/FinSetHandler.java` and `BaseHandler.java`, `computeDensity`.
+- **Problem:** RockSim can state a material's density per volume, per area or per length. The fin import ignores which one and reads every number as per volume. Other structural parts convert the units, but still use the result as a volume density without dividing by the part's thickness or cross-section.
+- **Affects:** `.rkt` files with structural parts in a surface or line density material. Those parts come out with the wrong mass.
+- **Measured:** a 1.7 mm G10 fin came in at about 3 kg/m³. Solid G10 is roughly 1,800 kg/m³.
+- **Fix:** divide a surface density by the part's thickness, and a line density by its cross-section.
+- **Ours:** the engines do not read `.rkt` files. The host's import converts the density.
+- **Patch to OpenRocket:** Yes. Medium. Our fix is in the host, not in Java, so it has to be rewritten for the import handlers.
+- **Record:** [extract/MMROCKET-SIM](extract/MMROCKET-SIM), review of 2026-12-06. Found by mmrocket-sim.
+
+## Fixed in OpenRocket
+
+### OR-11: NaN at zero airspeed in the drag and roll calculators
+
+- **Where:** `aerodynamics/barrowman/`: `FinSetCalc.java`, `TubeCalc.java`, `TubeFinSetCalc.java` and `RailButtonCalc.java`.
+- **Problem:** roll damping was divided by the airspeed with no check for zero. The tube friction formula blew up at very low airflow. A rail button at or ahead of the nose tip gave NaN.
+- **Affects:** a design with a rail button at or ahead of the nose tip, whose flight failed with a NaN error, and tube fin rockets on the pad with no wind.
+- **Fixed in OpenRocket:** `e6a80c6de` (2026-12-04).
+- **Ours:** fixed in both models and both engines, 2026-12-15. engine-java took it with the pin `e91a3a29f`, and `astra` carries the same guards.
+- **Patch to OpenRocket:** No.
+- **Record:** LEDGER, "Repinned to upstream `e91a3a29f`", 2026-12-15.
+
+## Keeping this current
+
+- **New issue:** give it the next free ID and add a row to the summary, including whether OpenRocket needs a patch. IDs are never reused.
+- **Submitted to OpenRocket:** replace "No" in the summary with a link to the issue or pull request.
+- **Each time the OpenRocket pin is reviewed:** check every entry against the new source and update "Last checked".
+- **Fixed in OpenRocket:** put "Yes", the commit and its date in the summary, and move the entry to "Fixed in OpenRocket". Keep it there after our engines have the fix, and update its "Ours" line.

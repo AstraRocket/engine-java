@@ -1,6 +1,6 @@
 {
   "name": "NASA TR R-100 config 101 (conical afterbody, fins excluded)",
-  "_expect": {"length":0.4622,"refDiameter":0.0381,"aero":{"classic.cd@0.5":0.1389336,"classic.cna@0.5":0.383688,"classic.cp@0.5":-0.8325083,"classic.cd@2":0.1220496,"classic.cna@2":0.383688,"classic.cp@2":-0.8325083,"mmrocket.cd@0.5":0.1389336,"mmrocket.cna@0.5":0.383688,"mmrocket.cp@0.5":-0.8325083,"mmrocket.cd@2":0.1728126,"mmrocket.cna@2":0.523688,"mmrocket.cp@2":-0.5760585}},
+  "_expect": {"length":0.4622,"refDiameter":0.0381,"aero":{"classic.cd@0.5":0.1389336,"classic.cna@0.5":0.383688,"classic.cp@0.5":-0.8325083,"classic.cd@2":0.1220496,"classic.cna@2":0.383688,"classic.cp@2":-0.8325083,"mmrocket.cd@0.5":0.1357682,"mmrocket.cna@0.5":0.383688,"mmrocket.cp@0.5":-0.8325083,"mmrocket.cd@2":0.1569097,"mmrocket.cna@2":0.523688,"mmrocket.cp@2":-0.5760585}},
   "_notes": [
     "Stoney (1961), NASA TR R-100, Figure 13(a), PDF page 21; config sheets (e.g. 82 on PDF page 99). d = 1.50 in = 0.0381 m; l_N/d = 7.13; l_A/d = 5; r_b/R = 0.438; tabulated A_b/A_max = 0.19; tabulated theta_b = 3.2 deg. Rounded sheet area and angle are provenance, not independent geometry constraints; radii and lengths define the fixture.",
     "Full parabolic nose: shape='parabolic', shapeParameter=1, r/R=2(x/l_N)-(x/l_N)^2. App shapeProfile.ts and OpenRocket Transition.Shape.PARABOLIC use (2u-p*u^2)/(2-p); p=1 gives the full parabola.",

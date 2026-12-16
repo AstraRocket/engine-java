@@ -83,6 +83,7 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 		ensureCalcMap(configuration);
 
 		WarningSet actualWarnings = (warnings != null) ? warnings : ignoreWarningSet;
+		resetLinearDamping();
 
 		InstanceMap imap = configuration.getActiveInstances();
 		AerodynamicForces assemblyForces = new AerodynamicForces().zero();
@@ -147,7 +148,8 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 
 		// Clamp to the moment about the CG to avoid numerical instability
 		double cgMoment = Math.abs(total.getCm() - total.getCN() * cgx / conditions.getRefLength());
-		double dampingMomentMagnitude = MathUtil.min(mul * pow2(lateralRate / velocity), cgMoment);
+		double dampingMomentMagnitude = MathUtil.min(mul * pow2(lateralRate / velocity), cgMoment)
+				+ linearDampingMoment(cgx, lateralRate, velocity, conditions.getRefLength());
 
 		total.setPitchDampingMoment(dampingMomentMagnitude * pitchRate / lateralRate);
 		total.setYawDampingMoment(dampingMomentMagnitude * yawRate / lateralRate);
@@ -279,6 +281,7 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 			cpAbs = cpAbs.setY(0.0).setZ(0.0);
 
 			instanceForces.setCP(cpAbs);
+			addLinearDamping(cpInst.getWeight(), cpAbs.getX());
 			double cNInst = instanceForces.getCN();
 			instanceForces.setCm(cNInst * instanceForces.getCP().getX() / conditions.getRefLength());
 
@@ -353,6 +356,18 @@ public class BarrowmanStabilityCalculator implements StabilityCalculator {
 			}
 			queue.add(child);
 		}
+	}
+
+	// PATCH(astrarrocketjs): hooks for the RASAero subclass's linear rotary
+	// damping, fed each instance's CNa and CP during a non-axial pass. Stock adds nothing.
+	protected void resetLinearDamping() {
+	}
+
+	protected void addLinearDamping(double cna, double x) {
+	}
+
+	protected double linearDampingMoment(double cgx, double lateralRate, double velocity, double refLength) {
+		return 0;
 	}
 
 	private double getDampingMultiplier(FlightConfiguration configuration, FlightConditions conditions, double cgx) {

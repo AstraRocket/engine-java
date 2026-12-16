@@ -1,6 +1,6 @@
 {
   "name": "NASA TR R-100 config 78 (cylindrical afterbody, fins excluded)",
-  "_expect": {"length":0.3395,"refDiameter":0.0381,"aero":{"classic.cd@0.5":0.2442921,"classic.cna@0.5":2,"classic.cp@0.5":0.1267751,"classic.cd@2":0.2115724,"classic.cna@2":2,"classic.cp@2":0.1267751,"mmrocket.cd@0.5":0.2442921,"mmrocket.cna@0.5":2,"mmrocket.cp@0.5":0.1267751,"mmrocket.cd@2":0.2317355,"mmrocket.cna@2":2.14,"mmrocket.cp@2":0.1267751}},
+  "_expect": {"length":0.3395,"refDiameter":0.0381,"aero":{"classic.cd@0.5":0.2442921,"classic.cna@0.5":2,"classic.cp@0.5":0.1267751,"classic.cd@2":0.2115724,"classic.cna@2":2,"classic.cp@2":0.1267751,"mmrocket.cd@0.5":0.2277921,"mmrocket.cna@0.5":2,"mmrocket.cp@0.5":0.1267751,"mmrocket.cd@2":0.2317355,"mmrocket.cna@2":2.14,"mmrocket.cp@2":0.1267751}},
   "_notes": [
     "Stoney (1961), NASA TR R-100, config 78 data sheet, PDF page 95. d = 1.50 in = 0.0381 m; l_N/d = 7.13 full parabola; cylindrical afterbody l_A/d = 1.78; no midbody; NO fins. Same construction as r100-92.json / r100-98.json.",
     "Used only as the REFERENCE body for the cdDelta increments of configs 79-83 (the same-length cylinder). The measured increment C_D,T(config) - C_D,T(78) cancels the identical nose and fins; the kernel increment is formed between two finless bodies for the same reason."

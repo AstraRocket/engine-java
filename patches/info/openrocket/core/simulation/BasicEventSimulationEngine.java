@@ -60,6 +60,15 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 	Deque<SimulationStatus> toSimulate = new ArrayDeque<>();
 
 	FlightData flightData;
+
+	// PATCH(astrarrocketjs): set for the MMRocket model. Upstream queues a motor's
+	// thrust curve points at the motor's own times, so the steps of a motor lit
+	// after launch miss them; set, they are queued from its ignition. Off is upstream.
+	private boolean curvePointsFromIgnition = false;
+
+	public void setCurvePointsFromIgnition(boolean enabled) {
+		this.curvePointsFromIgnition = enabled;
+	}
 	
 	@Override
 	public void simulate(SimulationConditions simulationConditions) throws SimulationException {
@@ -501,6 +510,12 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 				ThrustCurveMotor motor = (ThrustCurveMotor) motorState.getMotor();
 				double[] timePoints = motor.getTimePoints();
 				for (double point : timePoints) {
+					if (curvePointsFromIgnition) {
+						point += motorState.getIgnitionTime();
+						if (point < currentStatus.getSimulationTime()) {
+							continue;
+						}
+					}
 					currentStatus.addEvent(new FlightEvent(FlightEvent.Type.ALTITUDE, point, event.getSource(), null));
 				}
 
@@ -926,6 +941,7 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 			conds.getSimulationListenerList().removeIf(listener -> !listener.isSystemListener());
 			conds.getSimulationListenerList().add(OptimumCoastListener.INSTANCE);
 			BasicEventSimulationEngine coastEngine = new BasicEventSimulationEngine();
+			coastEngine.setCurvePointsFromIgnition(curvePointsFromIgnition);
 		
 			coastEngine.simulate(conds);
 			return coastEngine.getFlightData();

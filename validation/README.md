@@ -41,14 +41,14 @@ the engines, not the harness.
 
 ## Scoreboard
 
-The current anchors have 178 gate points.
+The current anchors have 217 gate points.
 
 | Model | Gate points | Scorecard |
 |---|---|---|
-| Classic Extended Barrowman | **29/178 (16.3%)** | `scorecard-classic.md` |
-| MMRocket model | **79/178 (44.4%)** | `scorecard-mmrocket.md` |
+| Classic Extended Barrowman | **29/217 (13.4%)** | `scorecard-classic.md` |
+| MMRocket model | **89/217 (41.0%)** | `scorecard-mmrocket.md` |
 
-mmrocket-sim's own engine scores 79 with the same flags. Where upstream
+mmrocket-sim's own engine scores 89 with the same flags. Where upstream
 OpenRocket and mmrocket-sim disagree, the classic model follows upstream and
 the MMRocket model follows mmrocket-sim.
 
@@ -77,6 +77,14 @@ node validation/score.mjs --mmrocket > validation/scorecard-mmrocket.md
   - `r100-*.json`: NASA TR R-100 afterbody and boattail configurations, with
     and without fins; some are only the reference body a `cdDelta` series
     subtracts
+  - `l56k22-bt-*.json`: NACA RM L56K22 boattails by angle and base diameter,
+    base and tail pressure drag
+  - `d4821-bt-*.json`: NASA TN D-4821 boattails by length and angle, base and
+    tail drag
+  - `tnd7192-bt-*.json`: NASA TN D-7192 boattail configurations, base and tail
+    pressure drag
+  - `l51f29-model*.json`: NACA RM L51F29 base drag at one Mach number
+    each, held out of the boat-tail law's fit
 - `digitize/`: how the TN D-4013 fins-on curves were read and their per-point
   tolerances worked out (`d4013-finson-budget.mjs` reproduces every tolerance
   in the ARCAS `cd-transonic-tunnel` series)
@@ -84,6 +92,9 @@ node validation/score.mjs --mmrocket > validation/scorecard-mmrocket.md
   floors, read by `score.mjs --check-floors`
 - `anchors.json`: machine-readable anchor tables (units/conventions in its
   `_readme`; `gate: false` series are informational)
+  The boattail sets are all informational. They score `cdBase` (base drag, times
+  the series' `baseAreaRatio` when it has one), `cdTailPressure` (the tail's
+  pressure drag) and `cdTail` (both), swept at each point's exact Mach
 - `score.mjs`: builds each fixture, runs `aeroSweep` (which emits CD
   power-off/on + CP + CNα per Mach), interpolates at anchor Machs, grades
 - `scorecard-classic.md`, `scorecard-mmrocket.md`: the current scorecards

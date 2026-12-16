@@ -1,0 +1,35 @@
+{
+  "name": "NACA RM L56K22 conical boat tail, beta 16 deg, d_b/d_m 0.85",
+  "_expect": {"length":0.286,"refDiameter":0.0254,"aero":{"classic.cd@0.5":0.2844161,"classic.cna@0.5":1.445,"classic.cp@0.5":-0.05977908,"classic.cd@2":0.3073511,"classic.cna@2":1.445,"classic.cp@2":-0.05977908,"mmrocket.cd@0.5":0.2719161,"mmrocket.cna@0.5":1.445,"mmrocket.cp@0.5":-0.05977908,"mmrocket.cd@2":0.3419736,"mmrocket.cna@2":1.585,"mmrocket.cp@2":-0.05138623}},
+  "_notes": [
+    "Silhan and Cubbage (1956), NACA RM L56K22, Langley 4.5-in slotted tunnel; d_m = 1 in; forward sting (no rear support), solid base, thick turbulent boundary layer. Coefficients on A_m; C_D,beta from orifice pressures, C_D,b = -C_p,b A_b/A_m; no friction.",
+    "Boat tail: cone of half-angle 16 deg from d_m to d_b = 0.85 d_m, length ((1 - d_b/d_m)/2) d_m / tan(beta) = 0.26156 d_m.",
+    "Nose and cylinder stand in for the sting body; the scored quantities (last-component pressure drag, exposed base drag) do not depend on them."
+  ],
+  "components": [
+    {
+      "type": "nosecone",
+      "finish": "polished",
+      "shape": "ogive",
+      "length": 0.0762,
+      "aftRadius": 0.0127,
+      "thickness": 0.0005
+    },
+    {
+      "type": "bodytube",
+      "finish": "polished",
+      "length": 0.2032,
+      "outerRadius": 0.0127,
+      "thickness": 0.0005
+    },
+    {
+      "type": "transition",
+      "finish": "polished",
+      "shape": "conical",
+      "length": 0.0066435,
+      "foreRadius": 0.0127,
+      "aftRadius": 0.010795,
+      "thickness": 0.0005
+    }
+  ]
+}

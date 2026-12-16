@@ -378,13 +378,14 @@ public class BarrowmanDragCalculator implements DragCalculator {
 					// cannot reduce base drag on another body.  Internal diameter steps are
 					// outside the terminal wake and remain unchanged.
 					double areaScale = 1;
-					if (isTerminalSymmetricComponent(configuration, s)) {
+					double nozzleExitArea = wakeNozzleArea(conditions, s, isTerminalSymmetricComponent(configuration, s)
+							? conditions.getThrustingNozzleExitArea(s.getAssembly()) : 0);
+					if (nozzleExitArea > 0) {
 						double totalComponentArea = instanceCount * area;
-						double nozzleExitArea = conditions.getThrustingNozzleExitArea(s.getAssembly());
 						double excludedNozzleArea = Math.min(nozzleExitArea, totalComponentArea);
 						areaScale = (totalComponentArea - excludedNozzleArea) / totalComponentArea;
 					}
-					double cd = base * area * areaScale / conditions.getRefArea();
+					double cd = bodyBaseCD(base, conditions.getMach(), s) * area * areaScale / conditions.getRefArea();
 					total += instanceCount * cd;
 					if (forceMap != null && forceMap.get(s) != null) {
 						forceMap.get(s).setBaseCD(cd);
@@ -433,6 +434,7 @@ public class BarrowmanDragCalculator implements DragCalculator {
 		} else {
 			nextRadius = 0;
 		}
+		nextRadius = baseCoverRadius(configuration, component, aftRadius, nextRadius);
 
 		if (nextRadius >= aftRadius) {
 			return 0;
@@ -516,6 +518,23 @@ public class BarrowmanDragCalculator implements DragCalculator {
 	 */
 	protected double effectiveBaseCD(double mach) {
 		return calculateBaseCD(mach);
+	}
+
+	// PATCH(astrarrocketjs): a hook for the RASAero subclass, which lowers the
+	// coefficient on an exposed body base only. The stock value is the shared one.
+	protected double bodyBaseCD(double base, double mach, SymmetricComponent component) {
+		return base;
+	}
+
+	// PATCH(astrarrocketjs): hooks for the RASAero subclass, which answers them on
+	// a centerline with in-line pods. The stock values are the ones passed in.
+	protected double baseCoverRadius(FlightConfiguration configuration, SymmetricComponent component,
+			double aftRadius, double nextRadius) {
+		return nextRadius;
+	}
+
+	protected double wakeNozzleArea(FlightConditions conditions, SymmetricComponent component, double nozzleArea) {
+		return nozzleArea;
 	}
 
 	/**
