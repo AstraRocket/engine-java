@@ -31,8 +31,8 @@ calibrated there as opt-in extensions to OpenRocket's Extended Barrowman kernel.
 themselves derivative of OpenRocket and are incorporated here **under GPL-3.0**, the same license
 this engine ships under.
 
-Two files carry that authorship whole, both under `src/shims/java/info/openrocket/core/aerodynamics/`:
-`RASAeroDragCalculator.java` and `RASAeroStabilityCalculator.java`. The rest reaches the kernel as
+Three files carry that authorship whole, all under `src/shims/java/info/openrocket/core/aerodynamics/`:
+`RASAeroDragCalculator.java`, `RASAeroStabilityCalculator.java` and `InlinePodBases.java`. The rest reaches the kernel as
 `PATCH(...)` sections of extracted OpenRocket files, listed in `patches/LEDGER.md`.
 
 `extract/MMROCKET-SIM` records the commit these were last reviewed against.

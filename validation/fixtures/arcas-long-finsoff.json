@@ -1,6 +1,6 @@
 {
   "name": "ARCAS Long, FINS OFF (NASA TN D-4013 half-scale tunnel model, body only)",
-  "_expect": {"length":1.3589,"refDiameter":0.0571,"aero":{"classic.cd@0.5":0.344157,"classic.cna@0.5":0.6758969,"classic.cp@0.5":-2.242687,"classic.cd@2":0.2921628,"classic.cna@2":0.6758969,"classic.cp@2":-2.242687,"mmrocket.cd@0.5":0.3441454,"mmrocket.cna@0.5":0.6758969,"mmrocket.cp@0.5":-2.242687,"mmrocket.cd@2":0.3880481,"mmrocket.cna@2":0.8158969,"mmrocket.cp@2":-1.836382}},
+  "_expect": {"length":1.3589,"refDiameter":0.0571,"aero":{"classic.cd@0.5":0.344157,"classic.cna@0.5":0.6758969,"classic.cp@0.5":-2.242687,"classic.cd@2":0.2921628,"classic.cna@2":0.6758969,"classic.cp@2":-2.242687,"mmrocket.cd@0.5":0.3385692,"mmrocket.cna@0.5":0.6758969,"mmrocket.cp@0.5":-2.242687,"mmrocket.cd@2":0.3671787,"mmrocket.cna@2":0.8158969,"mmrocket.cp@2":-1.836382}},
   "_notes": [
     "FINS-OFF VARIANT of arcas-long.json, added 2026-08-25. Byte-identical to that fixture with the trapezoidfinset child DELETED and nothing else changed. Identical to arcas-short-finsoff.json except the body tube (1.043686 m vs 0.724916 m), exactly as the finned pair differ.",
     "See arcas-short-finsoff.json's _notes for why this pair exists, the boat-tail caveat, the fin-root-anchor caveat, and the fins-on-minus-fins-off consistency requirement. All apply here unchanged.",

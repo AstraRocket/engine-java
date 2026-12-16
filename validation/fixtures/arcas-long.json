@@ -1,6 +1,6 @@
 {
   "name": "ARCAS Long (NASA TN D-4013/D-4014 half-scale tunnel model, Config 2)",
-  "_expect": {"length":1.3589,"refDiameter":0.0571,"aero":{"classic.cd@0.5":0.4027084,"classic.cna@0.5":12.16996,"classic.cp@0.5":1.101682,"classic.cd@2":0.5272848,"classic.cna@2":5.24268,"classic.cp@2":0.8549278,"mmrocket.cd@0.5":0.4047776,"mmrocket.cna@0.5":10.79042,"mmrocket.cp@0.5":1.07654,"mmrocket.cd@2":0.4524714,"mmrocket.cna@2":9.591924,"mmrocket.cp@2":1.045462}},
+  "_expect": {"length":1.3589,"refDiameter":0.0571,"aero":{"classic.cd@0.5":0.4027084,"classic.cna@0.5":12.16996,"classic.cp@0.5":1.101682,"classic.cd@2":0.5272848,"classic.cna@2":5.24268,"classic.cp@2":0.8549278,"mmrocket.cd@0.5":0.3992014,"mmrocket.cna@0.5":10.79042,"mmrocket.cp@0.5":1.07654,"mmrocket.cd@2":0.4316019,"mmrocket.cna@2":9.591924,"mmrocket.cp@2":1.045462}},
   "_notes": [
     "Identical to arcas-short.json except the body tube (41.09 in vs 28.54 in; total 23.77 d = 53.48 in). See that fixture's notes for the 2026-08-25 re-fixture: boattail rear dia 1.308, fin thickness 0.123 / tip 2.165 / sweep 1.215, double-wedge section (LE 0.0377521 m / TE 0.0326695 m), fins at their true station (bottom +1.54 in), finish finishpolished.",
     "This is the exact configuration in Chuck Rogers' 'ARCAS-Long - 2.CDX1' (docs/User files); the component values below match the app's importCdx1 output on that file to float rounding."

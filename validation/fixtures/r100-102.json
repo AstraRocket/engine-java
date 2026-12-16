@@ -1,6 +1,6 @@
 {
   "name": "NASA TR R-100 config 102 (parabolic afterbody, fins excluded)",
-  "_expect": {"length":0.4622,"refDiameter":0.0381,"aero":{"classic.cd@0.5":0.145092,"classic.cna@0.5":0.383688,"classic.cp@0.5":-0.9767025,"classic.cd@2":0.125896,"classic.cna@2":0.383688,"classic.cp@2":-0.9767025,"mmrocket.cd@0.5":0.145092,"mmrocket.cna@0.5":0.383688,"mmrocket.cp@0.5":-0.9767025,"mmrocket.cd@2":0.176659,"mmrocket.cna@2":0.523688,"mmrocket.cp@2":-0.6817046}},
+  "_expect": {"length":0.4622,"refDiameter":0.0381,"aero":{"classic.cd@0.5":0.145092,"classic.cna@0.5":0.383688,"classic.cp@0.5":-0.9767025,"classic.cd@2":0.125896,"classic.cna@2":0.383688,"classic.cp@2":-0.9767025,"mmrocket.cd@0.5":0.1419266,"mmrocket.cna@0.5":0.383688,"mmrocket.cp@0.5":-0.9767025,"mmrocket.cd@2":0.1607561,"mmrocket.cna@2":0.523688,"mmrocket.cp@2":-0.6817046}},
   "_notes": [
     "Stoney (1961), NASA TR R-100, config 102 data sheet, PDF page 119. d = 1.50 in = 0.0381 m; l_N/d = 7.13 full parabola; CURVED (parabolic) afterbody l_A/d = 5, r_b/R = 0.438; no midbody; NO fins.",
     "Curved afterbody: transition shape parabolic, shapeParameter 1, foreRadius R, aftRadius r_b, so r(x) = R - (R - r_b)(x/L)^2: tangent to the cylinder at the joint, with a base slope twice the inscribed cone's, which is the report's curved-afterbody definition (geometry check: docs/research/Boat-tails/fig10-app/README.md).",

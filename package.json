@@ -1,6 +1,6 @@
 {
   "name": "astrarocket-engine",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Named entry points for the engine's Node helper scripts. The engine itself is a Gradle/TeaVM build; this file carries NO dependencies and needs no install, it exists so the scripts are discoverable via `npm run`. A release packs it with the built engine and extract/UPSTREAM (`files`) as the npm tarball the simulator installs; `private` keeps it off the npm registry.",

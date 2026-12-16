@@ -52,6 +52,10 @@ public final class ParityMain {
         lookupTableScenarios();
         expressionScenarios();
         railFirstPassageScenarios();
+        mmrocketBaseAndDampingScenarios();
+        mmrocketInlinePodScenarios();
+        mmrocketCurvePointScenarios();
+        groupingScenarios();
     }
 
     /**
@@ -115,6 +119,38 @@ public final class ParityMain {
                 }
             }
         }
+    }
+
+    /**
+     * How many of 1000 nested sums and products keep their parentheses: each against the same one with
+     * its inner part computed by a call. All do on the JVM; TeaVM's JavaScript lost them (JsGrouping).
+     */
+    private static void groupingScenarios() {
+        int mulMul = 0, mulDiv = 0, addAdd = 0, addSub = 0;
+        for (int i = 1; i <= 1000; i++) {
+            double a = 1.1 + i * 0.37, b = 0.3 + i * 0.013, c = 7.7 / i;
+            if (a * (b * c) == a * product(b, c)) mulMul++;
+            if (a * (b / c) == a * quotient(b, c)) mulDiv++;
+            if (a + (b + c) == a + sum(b, c)) addAdd++;
+            if (a + (b - c) == a + difference(b, c)) addSub++;
+        }
+        line("grouping", mulMul, mulDiv, addAdd, addSub);
+    }
+
+    private static double product(double x, double y) {
+        return x * y;
+    }
+
+    private static double quotient(double x, double y) {
+        return x / y;
+    }
+
+    private static double sum(double x, double y) {
+        return x + y;
+    }
+
+    private static double difference(double x, double y) {
+        return x - y;
     }
 
     /** Collator is a jdkstub under TeaVM but the real JDK class on the JVM: a mismatch means the stub is wrong. */
@@ -533,6 +569,114 @@ public final class ParityMain {
             CoordinateIF cpOn = on.getCP(config, cOn, w);
 
             line("rogerskbf." + mach, cpOff.getX(), cpOff.getWeight(), cpOn.getX(), cpOn.getWeight());
+        }
+    }
+
+    /** The measured body base, the boat-tail cube law and the linear damping, against the stock calculators. */
+    private static void mmrocketBaseAndDampingScenarios() {
+        String json = "{\"components\":[{\"type\":\"stage\",\"name\":\"S\",\"children\":["
+                + "{\"type\":\"nosecone\",\"length\":0.3,\"aftRadius\":0.05,\"thickness\":0.002},"
+                + "{\"type\":\"bodytube\",\"length\":1.0,\"outerRadius\":0.05,\"thickness\":0.002,\"children\":["
+                + "  {\"type\":\"trapezoidfinset\",\"finCount\":3,\"rootChord\":0.15,\"tipChord\":0.05,\"sweep\":0.05,\"height\":0.08,\"thickness\":0.003}"
+                + "]},"
+                + "{\"type\":\"transition\",\"shape\":\"conical\",\"length\":%LEN%,\"foreRadius\":0.05,\"aftRadius\":0.04,\"thickness\":0.002}]}]}";
+        // 5.7 degrees, inside the cube law's 16 degree limit, and 26.6 degrees, past it.
+        for (String length : new String[] { "0.1", "0.02" }) {
+            Rocket rocket = (Rocket) getRocketFromInfo(api.OpenRocketEngine.buildRocket(json.replace("%LEN%", length)));
+            info.openrocket.core.rocketcomponent.FlightConfiguration config = rocket.getSelectedConfiguration();
+            for (double mach : new double[] { 0.3, 0.6, 0.97, 1.05, 1.1, 1.5 }) {
+                for (int model = 0; model < 3; model++) {
+                    info.openrocket.core.aerodynamics.RASAeroStabilityCalculator stab =
+                            new info.openrocket.core.aerodynamics.RASAeroStabilityCalculator();
+                    info.openrocket.core.aerodynamics.RASAeroDragCalculator drag =
+                            new info.openrocket.core.aerodynamics.RASAeroDragCalculator();
+                    stab.setRogersKbf(model > 0);
+                    drag.setRogersKbf(model > 0);
+                    stab.setSupersonicAero(model > 1);
+                    drag.setSupersonicAero(model > 1);
+                    info.openrocket.core.aerodynamics.FlightConditions c =
+                            new info.openrocket.core.aerodynamics.FlightConditions(config);
+                    c.setMach(mach);
+                    c.setAOA(Math.toRadians(2));
+                    c.setPitchRate(0.7);
+                    c.setYawRate(-0.4);
+                    c.setPitchCenter(new info.openrocket.core.util.Coordinate(0.8, 0, 0));
+                    info.openrocket.core.aerodynamics.AerodynamicForces f =
+                            new info.openrocket.core.aerodynamics.BarrowmanCalculator(stab, drag)
+                                    .getAerodynamicForces(config, c, new info.openrocket.core.logging.WarningSet());
+                    line("mmrbase." + length + "." + mach + "." + (model == 0 ? "off" : model == 1 ? "kbf" : "both"),
+                            f.getBaseCD(), f.getPitchDampingMoment(), f.getYawDampingMoment());
+                }
+            }
+        }
+    }
+
+    /** Base drag, power off and on, with a tail, a fin can and a motor in an in-line pod, flags off and on. */
+    private static void mmrocketInlinePodScenarios() {
+        String mount = "{\"type\":\"innertube\",\"id\":\"m\",\"length\":0.2,\"outerRadius\":0.02,\"thickness\":0.0005,"
+                + "\"motorMount\":true,\"position\":{\"method\":\"bottom\",\"offset\":0}}";
+        String tail = "{\"type\":\"transition\",\"shape\":\"conical\",\"length\":0.1,\"foreRadius\":0.05,\"aftRadius\":0.04,\"thickness\":0.002}";
+        String can = "{\"type\":\"transition\",\"shape\":\"conical\",\"length\":0.03,\"foreRadius\":0.05,\"aftRadius\":0.055,\"thickness\":0.002},"
+                + "{\"type\":\"bodytube\",\"length\":0.2,\"outerRadius\":0.055,\"thickness\":0.002}";
+        String mounted = "{\"type\":\"bodytube\",\"length\":0.25,\"outerRadius\":0.045,\"thickness\":0.002,\"children\":[" + mount + "]}";
+        String[][] shapes = {
+                { "tail", mount + "," + inlinePod("top", 1, tail), "" },
+                { "can", mount + "," + inlinePod("bottom", 0, can), "" },
+                { "motor", inlinePod("top", 1, mounted), "" },
+                { "inLine", mount, "," + tail },
+        };
+        for (String[] shape : shapes) {
+            String json = "{\"components\":[{\"type\":\"stage\",\"nozzleExitDiameter\":0.02,\"children\":["
+                    + "{\"type\":\"nosecone\",\"length\":0.3,\"aftRadius\":0.05,\"thickness\":0.002},"
+                    + "{\"type\":\"bodytube\",\"length\":1.0,\"outerRadius\":0.05,\"thickness\":0.002,\"children\":["
+                    + shape[1] + "]}" + shape[2] + "]}]}";
+            for (boolean on : new boolean[] { false, true }) {
+                int r = api.OpenRocketEngine.buildRocket(json);
+                api.OpenRocketEngine.setMotorById(r, "m", "K", 0.038, 0.2, new double[] { 0, 0.1, 1, 1.1 },
+                        new double[] { 0, 300, 200, 0 }, new double[] { 0.3, 0.29, 0.2, 0.19 }, 0.1, 5);
+                api.OpenRocketEngine.setRogersModifiedBarrowman(r, on);
+                api.OpenRocketEngine.setSupersonicAero(r, on);
+                java.util.Map<String, Object> sweep = api.JsonLite.parseObject(
+                        api.OpenRocketEngine.getAeroSweep(r, "{\"machMin\":0.3,\"machMax\":1.51,\"machStep\":0.6}"));
+                for (String power : new String[] { "powerOff", "powerOn" }) {
+                    double[] base = doublesOf(asMap(sweep.get(power)).get("base"));
+                    line("mmrpod." + shape[0] + "." + power + "." + (on ? "on" : "off"), base);
+                }
+            }
+        }
+    }
+
+    private static double[] doublesOf(Object list) {
+        return ((java.util.List<?>) list).stream().mapToDouble(v -> ((Number) v).doubleValue()).toArray();
+    }
+
+    private static String inlinePod(String method, double offset, String children) {
+        return "{\"type\":\"podset\",\"instanceCount\":1,\"radiusMethod\":\"coaxial\",\"radiusOffset\":0,\"angleOffset\":0,"
+                + "\"position\":{\"method\":\"" + method + "\",\"offset\":" + offset + "},\"children\":[" + children + "]}";
+    }
+
+    /** A motor lit 0.537 s after launch, flown at a long step: the apogee the steps on its curve points give. */
+    private static void mmrocketCurvePointScenarios() {
+        String json = "{\"components\":[{\"type\":\"stage\",\"children\":["
+                + "{\"type\":\"nosecone\",\"length\":0.07,\"aftRadius\":0.012,\"thickness\":0.001},"
+                + "{\"type\":\"bodytube\",\"length\":0.42,\"outerRadius\":0.012,\"thickness\":0.0005,\"children\":["
+                + "{\"type\":\"trapezoidfinset\",\"finCount\":3,\"rootChord\":0.05,\"tipChord\":0.03,\"sweep\":0.02,\"height\":0.05,\"thickness\":0.002},"
+                + "{\"type\":\"innertube\",\"id\":\"m\",\"length\":0.07,\"outerRadius\":0.0095,\"thickness\":0.0005,\"motorMount\":true,"
+                + "\"position\":{\"method\":\"bottom\",\"offset\":0}}]}]}]}";
+        for (boolean on : new boolean[] { false, true }) {
+            int r = api.OpenRocketEngine.buildRocket(json);
+            api.OpenRocketEngine.setMotorById(r, "m", "K", 0.018, 0.07,
+                    new double[] { 0, 0.017, 0.044, 0.087, 0.131, 0.221, 0.337, 0.469, 0.606, 0.727, 0.839, 0.94, 1.097 },
+                    new double[] { 0, 18, 30, 22, 7, 12, 8, 11, 6, 9, 4, 5, 0 },
+                    new double[] { 0.026, 0.026, 0.025, 0.023, 0.022, 0.021, 0.02, 0.019, 0.018, 0.017, 0.016, 0.015, 0.014 },
+                    0.035, 5);
+            api.OpenRocketEngine.setMotorIgnitionById(r, "m", "launch", 0.537);
+            api.OpenRocketEngine.setRogersModifiedBarrowman(r, on);
+            api.OpenRocketEngine.setSupersonicAero(r, on);
+            java.util.Map<String, Object> flight = api.JsonLite.parseObject(api.OpenRocketEngine.simulateJson(r,
+                    "{\"rodLength\":1.5,\"timeStep\":0.1,\"maxTime\":20,\"series\":\"full\"}"));
+            double[] time = doublesOf(asMap(flight.get("series")).get("time"));
+            line("mmrcurve." + (on ? "on" : "off"), time[1], time[8], time[9], time[10], time[11], time[12]);
         }
     }
 

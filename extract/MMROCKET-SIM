@@ -747,7 +747,74 @@
 # recorded flights, short-bed print splits, weighed .ork files and local EX
 # motor makers, catalogue notices and curve file dates, the curve cache, their
 # /describe API and its deploy, all their own features.
+#
+# 2026-12-13: reviewed e11607a1 through 43324e7f (v0.238 and v0.239,
+# 2026-12-12 to 2026-12-13), 13 commits, 99 files, by git diff. No
+# engine-java or validation/ file changed. Nothing taken.
+#
+# NOZZLES (b38dd8d3): source dates in their nozzle build only, no exit moved;
+# their nozzle data files are unchanged.
+#
+# ALREADY COVERED, .CDX1 PRESSURE (row 191): their import now reads a .CDX1
+# launch-site pressure as RASAero II's sea-level value, and their save writes
+# the sea-level equivalent of the station pressure, 0 when blank. We open no
+# .CDX1; our save already writes desktop's sea-level conversion
+# (OPENROCKET_TO_RASAERO_BAROMETRIC_PRESSURE) and 0 for a standard atmosphere
+# (the host's RASAero launch-site writer).
+#
+# ALREADY COVERED, .ORK ANGLES: their save rounded radial directions and angle
+# offsets to four decimals; ours writes the full double in degrees, as
+# desktop. NOT TAKEN: their extra radians attribute for an exact round trip,
+# which desktop ignores. Measured here: one random angle in four reopens one
+# bit off, at most 4.4e-16 rad.
+#
+# NOT TAKEN, .RKT BORES (decided 2026-12-13): they search for a bore that
+# reopens the wall exactly, and read a wall as (OD - ID) / 2000 in mm. Ours
+# writes ID from the outer radius less the wall in metres, 6 decimals in mm,
+# and reads OD/2000 - ID/2000, both as desktop. Measured here over 32,440
+# tubes (OD 10 to 160 mm, eight common walls), walls reopening exactly: 847
+# (2.6 %) as now, 1,230 (3.8 %) with their search on our reader, 16,554
+# (51.0 %) with their search and their reader; the rest have no exact bore.
+# Drift as now is at most 7.5e-14 of the wall (2.5e-17 m). Kept as desktop.
+#
+# NOT APPLICABLE: the design fingerprint and run-table columns, setting-aware
+# motor and delay names, Auto delay on plugged-only motors, curve notes in
+# their motor chooser, recuration mass checks (curve curation, not taken; see
+# 2026-12-12) and their /describe API, all their own features.
+#
+# 2026-12-15: reviewed 43324e7f through f1797854 (v0.240 to v0.249,
+# 2026-12-13 to 2026-12-15), 71 commits, 197 files, by git diff.
+#
+# TAKEN, MMROCKET MODEL ONLY (LEDGER 2026-12-15): their three new default laws.
+# Round-2 row 17, an exposed body base below Mach 1.05 is at most 0.136 to
+# Mach 0.9, then linear to 0.25/1.05 (Kbf or supersonic). Round-2 row 12,
+# linear pitch and yaw damping about the center of gravity (Kbf or supersonic).
+# Round-2 row 18, the base behind a boat tail of 16 degrees or less scales by
+# aft over fore radius above Mach 1.05 (supersonic). Classic is unchanged.
+#
+# TAKEN, VALIDATION: their anchors and 28 new fixtures (178 to 217 gate
+# points) and the cdBase, cdTailPressure and cdTail quantities. Ours scores
+# 89 of 217 on the MMRocket model, as theirs.
+#
+# TAKEN, MMROCKET MODEL ONLY: two fixes they make in every model. (a) Bases on a
+# centerline with in-line pods, with the one nozzle relief such a line takes
+# (908d12cc, 99b93932). (b) Thrust-curve points for a motor that lights after
+# launch, queued from its ignition (04e40eaf). Both faults are stock
+# OpenRocket's, so Classic keeps them.
+#
+# RULE (clarified 2026-12-15): the OpenRocket part is compared only with
+# OpenRocket, the MMRocket part only with mmrocket-sim. A review of theirs never
+# changes the OpenRocket part.
+#
+# NOT TAKEN: their research switches and the candidate laws behind them, the
+# separate nozzle-term switches, custom roughness and RASAero paint values.
+#
+# NOZZLES: no exit moved.
+#
+# NOT APPLICABLE: their catalog refresh, altimeter readout, wind-angle reserve,
+# roll-rate label, model notes, RASAero fin can import, 22.02 automatic
+# diameter notices and /describe API, all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = e11607a17665ca7a543f73edbb377fec90502799
-version = 0.237
-dated   = 2026-12-12
+ref     = f1797854822e92496670fb1816151085187720a3
+version = 0.249
+dated   = 2026-12-15

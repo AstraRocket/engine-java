@@ -5,7 +5,9 @@ import static info.openrocket.core.util.MathUtil.pow2;
 import info.openrocket.core.aerodynamics.barrowman.FinSetCalc;
 import info.openrocket.core.aerodynamics.barrowman.RocketComponentCalc;
 import info.openrocket.core.aerodynamics.barrowman.SymmetricComponentCalc;
+import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.rocketcomponent.SymmetricComponent;
 import info.openrocket.core.util.MathUtil;
 
 /**
@@ -17,6 +19,7 @@ public class RASAeroDragCalculator extends BarrowmanDragCalculator {
 	private boolean supersonicAero = false;
 	private boolean rogersKbf = false;
 	private boolean stubbyNoseFloor = false;
+	private InlinePodBases inlinePodBases = null;
 
 	public void setSupersonicAero(boolean enabled) {
 		this.supersonicAero = enabled;
@@ -87,6 +90,62 @@ public class RASAeroDragCalculator extends BarrowmanDragCalculator {
 			cd = Math.max(cd, r100);
 		}
 		return cd;
+	}
+
+	/** Where the measured subsonic body-base level rejoins 0.25/M, and where the boat-tail cube law starts. */
+	private static final double BODY_BASE_JOIN_MACH = 1.05;
+	private static final double BODY_BASE_LEVEL = 0.136;
+	private static final double BOAT_TAIL_FULL_MACH = 1.2;
+	/** The steepest boat tail the cube law reaches, with a tolerance for rounded inch and metric dimensions. */
+	private static final double BOAT_TAIL_MAX_DEG = 16.0 + 1e-3;
+
+	/**
+	 * An exposed body base. Below M1.05, with either model, at most the level of
+	 * NACA and NASA base measurements (TR R-100, RM A53D02, RM L52E06,
+	 * TN D-4821): 0.136 to M0.9, then linear to 0.25/1.05 at M1.05. Above it,
+	 * with the supersonic model, the base behind a part narrowing at a chord angle
+	 * of 16 deg or less scales by its aft over fore radius, the cube law of
+	 * NSWC TR 81-156 eq. 18, blended in to M1.2.
+	 */
+	@Override
+	protected double bodyBaseCD(double base, double mach, SymmetricComponent component) {
+		if (mach < BODY_BASE_JOIN_MACH) {
+			if (!(rogersKbf || supersonicAero)) {
+				return base;
+			}
+			double level = mach <= 0.9 ? BODY_BASE_LEVEL
+					: BODY_BASE_LEVEL + (0.25 / 1.05 - BODY_BASE_LEVEL) * (mach - 0.9) / 0.15;
+			return Math.min(base, level);
+		}
+		double fore = component.getForeRadius();
+		double aft = component.getAftRadius();
+		double length = component.getLength();
+		// A zero-length part is a disk, with no taper.
+		if (!supersonicAero || !(mach > BODY_BASE_JOIN_MACH) || length == 0 || !(aft < fore)
+				|| Math.toDegrees(Math.atan2(fore - aft, length)) > BOAT_TAIL_MAX_DEG) {
+			return base;
+		}
+		double w = Math.min(1.0, (mach - BODY_BASE_JOIN_MACH) / (BOAT_TAIL_FULL_MACH - BODY_BASE_JOIN_MACH));
+		return base * (1.0 + w * (aft / fore - 1.0));
+	}
+
+	/** With either model, a base on a centerline with in-line pods is covered by what lies at its station. */
+	@Override
+	protected double baseCoverRadius(FlightConfiguration configuration, SymmetricComponent component,
+			double aftRadius, double nextRadius) {
+		if (!(rogersKbf || supersonicAero)) {
+			return nextRadius;
+		}
+		if (inlinePodBases == null || !inlinePodBases.isFor(configuration.getRocket())) {
+			inlinePodBases = new InlinePodBases(configuration.getRocket());
+		}
+		return inlinePodBases.coverRadius(configuration, component, aftRadius, nextRadius);
+	}
+
+	/** Called after baseCoverRadius for the same component, which built the bases. */
+	@Override
+	protected double wakeNozzleArea(FlightConditions conditions, SymmetricComponent component, double nozzleArea) {
+		return rogersKbf || supersonicAero ? inlinePodBases.nozzleArea(conditions, component, nozzleArea) : nozzleArea;
 	}
 
 	/** NASA TR R-100 Fig. 3: 3-D base-pressure magnitude with turbulent flow ahead of the base. */

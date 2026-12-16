@@ -574,6 +574,13 @@ public final class OpenRocketEngine {
         return drag;
     }
 
+    /** With Kbf or the supersonic model on, a motor lit after launch steps on its thrust curve's points. */
+    private static BasicEventSimulationEngine simulationEngine(RocketCtx ctx) {
+        BasicEventSimulationEngine engine = new BasicEventSimulationEngine();
+        engine.setCurvePointsFromIgnition(ctx.rogersKbf || ctx.supersonicAero);
+        return engine;
+    }
+
     // cspell:ignore draglookup stabilitylookup -- OpenRocket .ork element names
     /**
      * A simulation's drag or stability table replaces that half of the calculator, as upstream
@@ -1448,7 +1455,7 @@ public final class OpenRocketEngine {
         conditions.getSimulationListenerList().add(coastProbe);
 
         try {
-            BasicEventSimulationEngine engine = new BasicEventSimulationEngine();
+            BasicEventSimulationEngine engine = simulationEngine(ctx);
             engine.simulate(conditions);
             FlightData data = engine.getFlightData();
             double railNeeded = railAsked ? railLengthNeeded(ctx, o, railExitMinSpeed, coastProbe) : Double.NaN;
@@ -1598,7 +1605,7 @@ public final class OpenRocketEngine {
                 railLauncher(o));
         probe.getSimulationListenerList().add(listener);
         probe.getSimulationListenerList().add(coastProbe);
-        new BasicEventSimulationEngine().simulate(probe);
+        simulationEngine(ctx).simulate(probe);
         return listener.railLength();
     }
 

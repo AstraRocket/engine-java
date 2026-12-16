@@ -1,0 +1,29 @@
+{
+  "name": "NACA RM L51F29 model 5: parabolic-arc body, L/D 24.5, K 0.6, d_b/D 0.437 (fins excluded)",
+  "_expect": {"length":4.6688,"refDiameter":0.19056,"aero":{"classic.cd@0.5":0.1884678,"classic.cna@0.5":0.3819387,"classic.cp@0.5":-9.882893,"classic.cd@2":0.135839,"classic.cna@2":0.3819387,"classic.cp@2":-9.882893,"mmrocket.cd@0.5":0.1853168,"mmrocket.cna@0.5":0.3819387,"mmrocket.cp@0.5":-9.882893,"mmrocket.cd@2":0.1494406,"mmrocket.cna@2":0.5219387,"mmrocket.cp@2":-6.881339}},
+  "_notes": [
+    "Katz and Stoney (1951), NACA RM L51F29, rocket-propelled free flight at Wallops, M 0.8-1.4, Re 20-130 million. Frontal area 0.307 sq ft (D = 0.1906 m), base area 0.0586 sq ft (A_b/A_max 0.191, d_b/D 0.437). Three 45 deg swept fins forward of the base are left out: the scored quantity is base drag only.",
+    "Forebody: full parabola (tangent at the maximum diameter) of length K L = 14.7 D; afterbody: parabolic transition (shapeParameter 1, tangent at the joint) of length (1 - K) L = 9.8 D from R to 0.437 R, the source's 2r/D = 1 - 0.5627((x/L - K)/(1 - K))^2."
+  ],
+  "components": [
+    {
+      "type": "nosecone",
+      "finish": "polished",
+      "shape": "parabolic",
+      "shapeParameter": 1,
+      "length": 2.8012802,
+      "aftRadius": 0.0952816,
+      "thickness": 0.003
+    },
+    {
+      "type": "transition",
+      "finish": "polished",
+      "shape": "parabolic",
+      "shapeParameter": 1,
+      "length": 1.8675201,
+      "foreRadius": 0.0952816,
+      "aftRadius": 0.0416381,
+      "thickness": 0.003
+    }
+  ]
+}

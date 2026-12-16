@@ -37,6 +37,6 @@
 # What each bump changed, and every golden value it moved, is recorded in
 # patches/LEDGER.md under "Repinned to upstream".
 repo = https://github.com/AstraRocket/openrocket.git
-ref  = 5496188d8e1e9d48b4c15af8fb75332a5f62b920
-date = 2026-11-28
-describe = release-24.12-2533-g5496188d8
+ref  = e91a3a29f004c9a56726038ccfac1aec56df2885
+date = 2026-12-04
+describe = release-26.11.beta.01-53-ge91a3a29f

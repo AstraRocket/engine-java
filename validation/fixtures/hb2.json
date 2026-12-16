@@ -1,6 +1,6 @@
 {
   "name": "AGARD/STA HB-2 hypersonic standard model (75 mm, AEDC drawing contour)",
-  "_expect": {"length":0.3675,"refDiameter":0.12,"aero":{"classic.cd@0.5":0.2579956,"classic.cna@0.5":2,"classic.cp@0.5":0.1974215,"classic.cd@2":0.4190128,"classic.cna@2":2,"classic.cp@2":0.1974215,"mmrocket.cd@0.5":0.2578934,"mmrocket.cna@0.5":2,"mmrocket.cp@0.5":0.1974215,"mmrocket.cd@2":0.4261692,"mmrocket.cna@2":2.016171,"mmrocket.cp@2":0.1958727}},
+  "_expect": {"length":0.3675,"refDiameter":0.12,"aero":{"classic.cd@0.5":0.2579956,"classic.cna@0.5":2,"classic.cp@0.5":0.1974215,"classic.cd@2":0.4190128,"classic.cna@2":2,"classic.cp@2":0.1974215,"mmrocket.cd@0.5":0.2413934,"mmrocket.cna@0.5":2,"mmrocket.cp@0.5":0.1974215,"mmrocket.cd@2":0.4261692,"mmrocket.cna@2":2.016171,"mmrocket.cp@2":0.1958727}},
   "_notes": [
     "validation-anchors-2026-08-03.md section 3.2. Cylinder d = 75 mm. Coefficients retain the stock cylinder reference area.",
     "The half-ellipsoid cap preserves the sphere-cone join station and radius and the vertical tip tangent. Its cap profile and slope at the cone joint differ from the spherical segment.",

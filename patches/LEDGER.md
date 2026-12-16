@@ -1891,3 +1891,100 @@ model's flags, mmrocket-sim wins.
 Results: no parity value moved. The validation fixtures' pins were re-recorded (HB-2's ogive shoulder fairing
 moves). The MMRocket scorecard reads 79 of 178, mmrocket-sim's score with the same flags; HB-2's zero-lift CD at
 Mach 2 reads 1.0910 against their 1.0910. The floor moved to 79.
+
+## Body base level, linear pitch and yaw damping, and the boat-tail base under the MMRocket flags - 2026-12-15
+
+Taken from mmrocket-sim v0.240 to v0.249 (the review in `extract/MMROCKET-SIM`, its round-2 rows 17, 12 and 18).
+The laws themselves are in the RASAero shims; the two patches only give them a place to act, and return what they
+returned before with the flags off.
+
+- `info/openrocket/core/aerodynamics/BarrowmanDragCalculator.java` `0eda475d0d08`. WHY: an exposed body base now takes
+  its coefficient through `bodyBaseCD`, which returns the shared coefficient here. `RASAeroDragCalculator` overrides it
+  with two laws. Below Mach 1.05, with Kbf or the supersonic model on, the base is at most the measured level: 0.136 to
+  Mach 0.9, then linear to 0.25/1.05 at Mach 1.05, where the shared law takes over without a step (NASA TR R-100, NACA
+  RM A53D02 and RM L52E06, NASA TN D-4821). Above Mach 1.05, with the supersonic model on, the base behind a part
+  that narrows at a chord angle of 16 degrees or less is scaled by its aft over fore radius, blended in to Mach 1.2
+  (NSWC TR 81-156 eq. 18). A steeper tail and a zero-length part keep the shared base.
+- `info/openrocket/core/aerodynamics/BarrowmanStabilityCalculator.java` `990faee99054`. WHY: the non-axial pass hands
+  each instance's CNa and station to `addLinearDamping`, and the damping moment adds `linearDampingMoment`, both inert
+  here. `RASAeroStabilityCalculator` overrides them with the linear rotary damping, the sum of CNa times the squared
+  arm from the center of gravity, times the pitch or yaw rate over velocity and reference length (Barrowman 3-108 to
+  3-114), with Kbf or the supersonic model on. It is added after the quadratic term is capped, and a net negative sum
+  adds nothing.
+
+Results: none of the 409 parity values moved; 36 new lines (`mmrbase.*`) cover the three laws in each flag
+combination, so the golden holds 445. No Classic pin, and no CNa or CP pin, moved in the validation fixtures; the
+MMRocket drag pins were re-recorded. `validation/` moved to mmrocket-sim's 217-point anchor set. The MMRocket scorecard
+reads 89 of 217, mmrocket-sim's own score: nine ARCAS supersonic drag points pass that failed, and one of the 39 new
+points. Classic reads 29 of 217, the same 29 points as before.
+
+## In-line pod bases and a late motor's curve points under the MMRocket flags - 2026-12-15
+
+Two behaviors of stock OpenRocket that mmrocket-sim corrects in every model. The rule here: the OpenRocket part follows
+OpenRocket alone and the MMRocket part follows mmrocket-sim alone, so both act with Kbf or the supersonic model on and
+Classic keeps upstream's behavior.
+
+- `info/openrocket/core/aerodynamics/BarrowmanDragCalculator.java` `1990af757d35`. WHY: two hooks, `baseCoverRadius` and
+  `wakeNozzleArea`, which return the value passed in. Upstream asks the next component in the tree what covers a base
+  and misses a part that continues the body from inside an in-line pod, so a boat tail in such a pod leaves the tube
+  ahead of it charged its whole base. `RASAeroDragCalculator` answers from the new shim `InlinePodBases.java`, which
+  looks for cover by station along the centerline. A stage and its in-line pods also exhaust through one base, the
+  aftmost, where the nozzle relief went to each pod or stage on its own.
+- `info/openrocket/core/simulation/BasicEventSimulationEngine.java` `ca42d997108f`. WHY: at ignition upstream queues the
+  thrust curve's points at the motor's own times, so a motor lit after launch is stepped without them.
+  `setCurvePointsFromIgnition`, off by default and passed on to the coast simulation, queues them from the ignition
+  time and leaves out those already past. The facade sets it with Kbf or the supersonic model on.
+
+Results: none of the 445 parity values moved; 18 new lines (`mmrpod.*`, `mmrcurve.*`) cover both with the flags off and
+on, so the golden holds 463. Against mmrocket-sim v0.249's shipped engine, body base drag on 15 in-line pod shapes,
+power off and on, Mach 0.3 to 2.3, agrees within 3e-17. A motor lit 0.537 s after launch at a 0.1 s step now lands on
+all 13 of its curve points, as mmrocket-sim's does, and on 3 with the flags off. No validation score moved.
+
+## Repinned to upstream `e91a3a29f` - 2026-12-15
+
+From `5496188d8` (2026-11-28) to `e91a3a29f` (2026-12-04), the head of canonical
+`unstable` on the day. 11 commits, 5 of them merges: guards against NaN in the Barrowman
+calculators (PR #3531), two desktop fixes (the component analysis export, the decal
+editor), GitHub Actions versions and translator credits. Four extracted files moved, all
+from `e6a80c6de`:
+
+- **`aerodynamics/barrowman/TubeCalc.java`** (unpatched). The friction formula's argument
+  is held to 0.5, because its logarithm reaches 0 near a Reynolds number of 7, and the
+  bore's drag is zero at a Reynolds number of zero. The pressure drop is canceled out of
+  the sum, so the drag no longer divides by the air density and can move in its last bit.
+- **`aerodynamics/barrowman/TubeFinSetCalc.java`** (unpatched). No roll damping at zero
+  airspeed, where it was 0/0.
+- **`aerodynamics/barrowman/RailButtonCalc.java`** (unpatched). A button at or ahead of
+  the nose tip has no boundary layer, where its drag was NaN and the flight failed. A
+  button with no height, no area or no instances has no drag.
+- **`aerodynamics/barrowman/FinSetCalc.java`** (patched). No roll damping at zero airspeed.
+
+- `info/openrocket/core/aerodynamics/barrowman/FinSetCalc.java` `79b2743edf4e`: 824 lines as
+  before. WHY: upstream's change to `calculateDampingMoment` merged into our patch without a
+  conflict; our own changes to the file are as they were.
+- `@upstream` `1802fe5647d1`. WHY: the four files above. `@manifest` is unchanged at
+  `57a6ac369d07`.
+
+No shimmed class changed upstream. No example file, `.ork` loader or saver, or Gradle file
+changed either, so the verification file for `openrocket:build` stands.
+
+- **Golden:** no value moved; all 463 lines bit-identical on the recording platform.
+- **Parity:** JS and WASM agree with the JVM on all 463 lines.
+- **Reference:** the 4 fixtures agree with pristine upstream at this pin.
+- **Validation:** classic 29/217 and MMRocket 89/217, both at their floors.
+
+## The JavaScript build keeps its parentheses - 2026-12-15
+
+No OpenRocket file changed and no function changed: this is `src/teavm/`. TeaVM 0.15.0's JavaScript writer takes + and *
+as associative, so `a * (b * c)` came out as `a * b * c` and `a + (b - c)` as `a + b - c`. In floating point the two
+round differently, so the JS engine differed from desktop OpenRocket in last bits wherever the source groups a sum or
+product. `JvmSemanticsPlugin` now passes such an operand through the new `JsGrouping.group`, which is written as the
+operand in parentheses. WASM-GC never had the fault and the rule is off there.
+
+- **Golden:** one new line, `grouping`, so it holds 464; none of the other 463 moved. Without the rule the JS build
+  gets 648 to 766 of its 1000 cases right in each of the four forms; with it, all.
+- **Against the JVM:** over the 66 flights of the simulator's Astra comparison, with the JS engine given the JVM's
+  math functions for the test only, the old build matched the JVM bit for bit on none and the new one on 64. The other
+  two differ in the last digits of one value each.
+- **Left as they are:** the math functions (`sin`, `pow`, `log10`, `toRadians` and the rest) are the browser's and
+  TeaVM's, so a shipped flight still differs from the JVM's in its last bits.

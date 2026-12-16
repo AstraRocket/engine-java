@@ -1,6 +1,6 @@
 {
   "name": "ARCAS Short (NASA TN D-4013/D-4014 half-scale tunnel model, Config 1)",
-  "_expect": {"length":1.0401,"refDiameter":0.0571,"aero":{"classic.cd@0.5":0.3528405,"classic.cna@0.5":12.16996,"classic.cp@0.5":0.8352988,"classic.cd@2":0.4949907,"classic.cna@2":5.24268,"classic.cp@2":0.6577635,"mmrocket.cd@0.5":0.3560706,"mmrocket.cna@0.5":10.79042,"mmrocket.cp@0.5":0.8168534,"mmrocket.cd@2":0.4208414,"mmrocket.cna@2":9.591924,"mmrocket.cp@2":0.7978108}},
+  "_expect": {"length":1.0401,"refDiameter":0.0571,"aero":{"classic.cd@0.5":0.3528405,"classic.cna@0.5":12.16996,"classic.cp@0.5":0.8352988,"classic.cd@2":0.4949907,"classic.cna@2":5.24268,"classic.cp@2":0.6577635,"mmrocket.cd@0.5":0.3504945,"mmrocket.cna@0.5":10.79042,"mmrocket.cp@0.5":0.8168534,"mmrocket.cd@2":0.3999719,"mmrocket.cna@2":9.591924,"mmrocket.cp@2":0.7978108}},
   "_notes": [
     "Geometry from NASA TN D-4013/D-4014 (half-scale tunnel model). d = 2.250 in = 0.05715 m. Total 18.20 d = 40.95 in (nose 10.6 + body 28.54 + boattail 1.81).",
     "RE-FIXTURED 2026-08-25 from Chuck Rogers' own ARCAS-Long CDX1 (run through the app's real importCdx1) reconciled against the TN D-4013/D-4014 drawings reproduced in 'RASAero II Comparisons with ARCAS CP and CD Data' (slides 3-5). He is the RASAero co-author and this is the configuration he compared against the tunnel; the anchor dots were read through that comparison. Three conflicts resolved against the reports:",
