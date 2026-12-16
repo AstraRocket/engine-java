@@ -49,3 +49,6 @@ jobs:
 
       - name: Aero scorecard floors (MMRocket)
         run: npm run validate:mmrocket -- --check-floors
+
+      - name: MMRocket model against mmrocket-sim's own answers
+        run: npm run validate:mmrocket-sim

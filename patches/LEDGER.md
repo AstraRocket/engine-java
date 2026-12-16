@@ -1988,3 +1988,18 @@ operand in parentheses. WASM-GC never had the fault and the rule is off there.
   two differ in the last digits of one value each.
 - **Left as they are:** the math functions (`sin`, `pow`, `log10`, `toRadians` and the rest) are the browser's and
   TeaVM's, so a shipped flight still differs from the JVM's in its last bits.
+
+## An airfoil section's base drag is charged once under the MMRocket flags - 2026-12-16
+
+Found by the new check against mmrocket-sim's own answers (`validation/mmrocket-sim.mjs`). Under Kbf or the supersonic
+model a fin with an airfoil section takes `sectionPressureCD`, which holds the whole of its pressure drag, a blunt base
+included. Upstream has since moved a fin's base drag out of `calculatePressureCD` into `calculateComponentBaseCD`, and
+our patch still charged the square or rounded cross section's base there, on top of the section's own.
+
+- `info/openrocket/core/aerodynamics/barrowman/FinSetCalc.java` `5af26ba532ba`: 824 to 829 lines. WHY: with Kbf or the
+  supersonic model on, `calculateComponentBaseCD` gives no base drag for a fin with an airfoil section, as in
+  mmrocket-sim. With the flags off, and for a fin with no section, nothing changes.
+
+Results: 24 of the 249 designs held to mmrocket-sim had 0.4 to 31 percent too much drag, and all 249 now match within
+6e-7. No parity value moved and no validation score moved: the fixtures with a section state the airfoil cross section,
+which has no base drag to charge twice.

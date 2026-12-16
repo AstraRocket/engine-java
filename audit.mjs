@@ -72,6 +72,7 @@ const STEPS = [
     () =>
       node('validation/score.mjs', '--check-floors') && node('validation/score.mjs', '--mmrocket', '--check-floors'),
   ],
+  ['mmrocket-sim answers', () => node('validation/mmrocket-sim.mjs')],
 ];
 
 for (const [name, step] of STEPS) {

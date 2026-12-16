@@ -33,7 +33,8 @@ engine-java/
     teavm/                a TeaVM compiler plugin: assertions off, JVM float-to-integer casts
   test/tooling/           node:test checks of the helper scripts, the Gradle pins and the repo text (npm test)
   test/parity/            ParityMain.java + parity.mjs (run-target.mjs, stdout-sync.mjs): JVM↔JS↔WASM agreement check
-  validation/             wind-tunnel aero scoring (score.mjs, anchors, fixtures)
+  test/mmrocket/          ForcesMain.java: the MMRocket model's forces on a turning rocket, read on the JVM for validation/mmrocket-sim.mjs
+  validation/             wind-tunnel aero scoring (score.mjs, anchors, fixtures), and the check against mmrocket-sim (mmrocket-sim.mjs)
   reference/              differential check against pristine upstream core (npm run reference / reference:show; see its README)
 ```
 
@@ -158,6 +159,7 @@ npm run parity         # both targets vs the JVM reference
 npm run parity:js      # JS only          npm run parity:wasm   # WASM-GC only
 npm run parity:golden  # rewrite golden.txt (deliberate physics changes only)
 npm run validate       # aero scorecard   npm run validate:mmrocket / :strict (fails today by design)
+npm run validate:mmrocket-sim   # the MMRocket model held to mmrocket-sim's own recorded answers (needs Java)
 npm run extract          # regenerate src/java/ from the pinned upstream (fetched itself) plus patches/
 npm run extract:check    # no arguments: fetches the pinned upstream itself
 npm run extract:bless    # after extract:check, and after reviewing each patch and shim pair it flagged: re-record
