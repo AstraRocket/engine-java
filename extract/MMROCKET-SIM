@@ -808,6 +808,7 @@
 #
 # NOT TAKEN: their research switches and the candidate laws behind them, the
 # separate nozzle-term switches, custom roughness and RASAero paint values.
+# (Custom roughness was taken on 2026-12-16, in engine-astra alone.)
 #
 # NOZZLES: no exit moved.
 #
