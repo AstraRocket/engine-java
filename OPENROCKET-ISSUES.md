@@ -28,6 +28,9 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 | [OR-10](#or-10-rocksim-import-misreads-surface-and-line-densities) | RockSim import misreads surface and line densities | Part mass | Not in the engine | Not in the engine | Yes | No | No |
 | [OR-11](#or-11-nan-at-zero-airspeed-in-the-drag-and-roll-calculators) | NaN at zero airspeed in the drag and roll calculators | Failed flights, NaN in flight data | Fixed | Fixed | No | Not needed | Yes, `e6a80c6de` (2026-12-04) |
 | [OR-12](#or-12-a-tube-fin-set-of-zero-length-fails-the-flight) | A tube fin set of zero length fails the flight | Failed flight | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
+| [OR-13](#or-13-the-expression-name-check-never-finds-a-clash) | The expression name check never finds a clash | Two series under one name | Not in the engine | Not in the engine | Yes | No | No |
+| [OR-14](#or-14-rocksim-import-moves-a-launch-lugs-outer-diameter) | RockSim import moves a launch lug's outer diameter | Lug size, mass and drag | Not in the engine | Not in the engine | Yes | No | No |
+| [OR-15](#or-15-an-off-center-motor-cluster-in-an-off-axis-pod-loses-roll-inertia) | An off-center motor cluster in an off-axis pod loses roll inertia | Roll rate | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
 
 **Submitted** is "No" where our records show nothing sent to OpenRocket. Check their issue tracker for an existing report before sending one. Credit mmrocket-sim on the entries it found.
 
@@ -106,15 +109,26 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 
 ### OR-12: A tube fin set of zero length fails the flight
 
-- **Where:** `aerodynamics/barrowman/TubeFinSetCalc.java`, the constructor.
-- **Problem:** the aspect ratio is the tube's diameter divided by its length. At zero length that is infinite, and the lift formula then divides infinity by infinity. The lift is NaN, and the flight stops with "BUG: Simulation resulted in not-a-number (NaN) value for params.a, please report a bug".
+- **Where:** `aerodynamics/barrowman/TubeFinSetCalc.java`, the constructor and `calculateNonaxialForces`.
+- **Problem:** the aspect ratio is the tube's diameter divided by its length. At zero length that is infinite, and the lift formula then divides infinity by infinity. The lift is NaN, and the flight stops with "BUG: Simulation resulted in not-a-number (NaN) value for params.a, please report a bug". Above Mach 0.5 the CP position is NaN too, since the transonic and supersonic CP formulas also use the aspect ratio.
 - **Affects:** only a tube fin set whose length is exactly 0. Desktop's length field allows it.
 - **Measured:** the same rocket flies with the length set to 0.05 m and fails at 0.
-- **Fix:** rearrange the lift formula so the length is never a divisor: replace `arprime / (1 + arprime)` with `4 * innerRadius / (Math.PI * chord + 4 * innerRadius)`. Zero length then gives zero lift. In a trial on the JVM the failing rocket flew, and the 0.05 m one kept the same flight figures.
+- **Fix:** in `calculateNonaxialForces`, send a zero length (`chord <= 0`) to the existing early return for tubes too small to matter, which sets the normal force, CP, moments and roll terms to zero. Any other length is unchanged. Rearranging the lift formula so the length is never a divisor (`4 * innerRadius / (Math.PI * chord + 4 * innerRadius)` for `arprime / (1 + arprime)`) is not enough: it gives zero lift but leaves the CP NaN above Mach 0.5.
 - **Ours:** kept as OpenRocket has it, in both models and both engines. All report OpenRocket's message.
-- **Patch to OpenRocket:** Yes. Small. One line, not written as a patch yet.
+- **Patch to OpenRocket:** Yes. Small. One added condition on an existing check.
 - **If OpenRocket fixes it:** the simulator's `jvmSemantics.kernel.test.ts` uses this design to get a NaN error, and will need another one.
 - **Record:** this entry. Found 2026-12-15, while replacing the design OR-11 fixed in that test.
+
+### OR-15: An off-center motor cluster in an off-axis pod loses roll inertia
+
+- **Where:** `masscalc/MassCalculation.java`, `calculateMountData`.
+- **Problem:** a mass m at offset d from its pod's axis, with the pod at offset D from the rocket's axis, has roll inertia m·|D + d|², which is m·D² + 2·m·(D·d) + m·d². For a cluster, OpenRocket adds m·d² for each motor about the mount's parent axis but places the cluster's mass on that axis, so the step into the rocket's frame sees only D. The 2·m·(D·d) term is lost whenever the cluster's center is off its parent's axis.
+- **Affects:** a clustered inner tube with a radial position, inside an off-axis pod or booster. A cluster centered on its parent's axis loses nothing, because OpenRocket's cluster patterns sum to zero. The tubes themselves are right: `RingComponent.getComponentCG()` already puts a cluster's CG at the mean of its offsets.
+- **Measured:** two pods 60 mm off the axis, each holding a `double` cluster of A8 motors centered 12 mm off the pod's axis: the motors' roll inertia was 2.548e-4 kg·m² against 3.493e-4 worked by hand, 27% low.
+- **Fix:** place a cluster's motor mass at the mean of its instance offsets, where its tube's CG already is, and take the motors' spread about that point. For an off-center cluster this also moves the motors' lateral CG to the tube's, which changes pitch and yaw inertia slightly.
+- **Ours:** kept as OpenRocket has it, in both models and both engines.
+- **Patch to OpenRocket:** Yes. Small. It shares lines in `calculateMountData` with OR-3. Even with both, a single off-axis motor or tube inside an off-axis pod still misses the cross term, because OR-3 keeps a single tube's CG on the axis.
+- **Record:** LEDGER, "Off-axis tubes and motors carry their roll inertia", 2026-09-27, its "Known residual". Confirmed in OpenRocket's own code 2026-12-17.
 
 ## Custom expressions
 
@@ -152,6 +166,16 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 - **Patch to OpenRocket:** Yes. Medium. Our trial calculation can be reused. The bracket and symbol checks are in our own facade and have to be rewritten for `CustomExpression.java`.
 - **Record:** LEDGER, "Custom expressions", `PATCH(expression-check)` and "The facade".
 
+### OR-13: The expression name check never finds a clash
+
+- **Where:** `simulation/customexpression/CustomExpression.java`, `checkName` and `getAllNames`.
+- **Problem:** `getAllNames` compares the expression's own name with itself instead of with each type's name, so it always returns an empty list and `checkName` never finds a clash. Its null check also tests the wrong variable.
+- **Affects:** anyone who names an expression after a built-in type, such as Altitude, or after another expression. Two different series are then listed under the same name in the plot and export lists. Opening a file does not run the check.
+- **Fix:** compare the trimmed name with the built-in types, the simulation extensions' types and the document's other expressions, skipping the expression itself so an expression being edited keeps its own name.
+- **Ours:** the engines take no expression names. The host's expression editor refuses a name already in use, ignoring case (`nameFault` in `customExpressions.ts`).
+- **Patch to OpenRocket:** Yes. Small. It is the same kind of fault as OR-9's symbol check, and the two patches add the same imports to `CustomExpression.java`.
+- **Record:** this entry. Found 2026-12-17, while fixing OR-9.
+
 ## File import
 
 ### OR-10: RockSim import misreads surface and line densities
@@ -159,11 +183,23 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 - **Where:** `file/rocksim/importt/FinSetHandler.java` and `BaseHandler.java`, `computeDensity`.
 - **Problem:** RockSim can state a material's density per volume, per area or per length. The fin import ignores which one and reads every number as per volume. Other structural parts convert the units, but still use the result as a volume density without dividing by the part's thickness or cross-section.
 - **Affects:** `.rkt` files with structural parts in a surface or line density material. Those parts come out with the wrong mass.
-- **Measured:** a 1.7 mm G10 fin came in at about 3 kg/m³. Solid G10 is roughly 1,800 kg/m³.
+- **Measured:** a 1.7 mm G10 fin given as 0.3145 g/cm² came in at 0.31 kg/m³ instead of about 1,850 kg/m³. A paper body tube with a 0.4 mm wall given as 0.0272 g/cm² came in at 0.27 kg/m³ instead of 680 kg/m³.
 - **Fix:** divide a surface density by the part's thickness, and a line density by its cross-section.
 - **Ours:** the engines do not read `.rkt` files. The host's import converts the density.
 - **Patch to OpenRocket:** Yes. Medium. Our fix is in the host, not in Java, so it has to be rewritten for the import handlers.
 - **Record:** [extract/MMROCKET-SIM](extract/MMROCKET-SIM), review of 2026-12-06. Found by mmrocket-sim.
+
+### OR-14: RockSim import moves a launch lug's outer diameter
+
+- **Where:** `file/rocksim/importt/LaunchLugHandler.java`.
+- **Problem:** the import sets the outer radius from `<OD>` and then calls `setInnerRadius` with `<ID>`. `LaunchLug.setInnerRadius` keeps the wall thickness and moves the outer radius, as the lug editor wants, but the wall is still the 1 mm default here. The lug comes in with OD = ID + 2 mm whatever the file says.
+- **Affects:** every `.rkt` launch lug whose wall is not exactly 1 mm. The lug's size, mass and drag are wrong.
+- **Measured:** a lug with OD 5 mm and ID 4 mm came in at OD 6 mm. The lug in OpenRocket's own `rocksimTestRocket3.rkt` (OD 8.33 mm, ID 7.26 mm) came in at OD 9.26 mm.
+- **Fix:** set the wall thickness from the two diameters instead of setting the inner radius, in either element order. `LaunchLug` itself stays as it is.
+- **Ours:** the engines do not read `.rkt` files. The host's import copies desktop on purpose: the outer radius is the file's ID plus the 1 mm wall (`readLaunchLug` in `rktImport.ts`).
+- **Patch to OpenRocket:** Yes. Small. It touches the same lines of `LaunchLugHandler.java` as OR-10.
+- **If OpenRocket fixes it:** the host's `readLaunchLug` follows, taking OD and ID from the file.
+- **Record:** this entry. Found 2026-12-17, while fixing OR-10.
 
 ## Fixed in OpenRocket
 

@@ -1,0 +1,26 @@
+name: "Request a feature"
+description: "Something the engine should expose, build or check that it doesn't yet."
+title: "[Feature Request]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "What you'd like"
+      description: "What the engine should do. For part of OpenRocket it doesn't carry yet, the class or method in OpenRocket's source."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why it matters"
+      description: "What it makes possible in the app or a tool."
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "This is one request, and I checked that nobody has opened an issue for it already"
+          required: true
