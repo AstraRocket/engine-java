@@ -820,7 +820,26 @@
 # newer OpenRocket's wing-incidence factor on both models, theirs 24.12's
 # 1 + tau, 1.2 to 1.8 times ours. Marked in engine-astra's
 # goldens/mmrocket-exceptions.json until they take the newer OpenRocket.
+#
+# 2026-12-22: reviewed f1797854 through 50f0b750 (v0.250 to v0.254,
+# 2026-12-15 to 2026-12-21), 33 commits, by git diff.
+#
+# ENGINE: packages/engine did not change. Nothing for either model.
+#
+# NOZZLES: no exit moved; the 300 motor rows are the same.
+#
+# NOT TAKEN: v0.250's motor room rule, that an open part around a motor's
+# overhang no longer stops the estimate. Ours keeps those parts as stops and the
+# blocked-motor warning with them (owner ruling 2026-12-22). CHANGED, OURS: a
+# stop behind the mount now gives a room of 0, where a ring or engine block
+# there gave the gap to the case's aft end (motorBlocked.ts roomIn).
+#
+# NOT APPLICABLE: acknowledging and muting notes, Full, Compact or Summary
+# notes, personal safety limits, their certified delay lists for the G101T,
+# J350W-OLD and E6, their catalog refresh and CI shards, all their own
+# features. ThrustCurve's renames and delay lists reach ours with its own
+# catalog refresh.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = f1797854822e92496670fb1816151085187720a3
-version = 0.249
-dated   = 2026-12-15
+ref     = 50f0b750958b5758889b5aeac51268fa75835907
+version = 0.254
+dated   = 2026-12-21
