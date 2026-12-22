@@ -18,7 +18,7 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [OR-1](#or-1-thrust-curve-points-ignore-the-ignition-time) | Thrust curve points ignore the ignition time | Flight accuracy | Same as OpenRocket | Fixed | Yes | No | No |
 | [OR-2](#or-2-base-drag-is-wrong-around-in-line-pods) | Base drag is wrong around in-line pods | Drag | Same as OpenRocket | Fixed | Yes | No | No |
-| [OR-3](#or-3-off-axis-tubes-and-single-motors-lose-roll-inertia) | Off-axis tubes and single motors lose roll inertia | Roll rate | Fixed | Fixed | Yes | No | No |
+| [OR-3](#or-3-off-axis-tubes-and-motors-lose-roll-inertia) | Off-axis tubes and motors lose roll inertia | Roll rate | Partly fixed | Partly fixed | Yes | No | No |
 | [OR-4](#or-4-a-self-crossing-fin-outline-is-dropped-without-telling-the-caller) | A self-crossing fin outline is dropped without telling the caller | Wrong fin flown | Refused with an error | Refused with an error | Yes | No | No |
 | [OR-5](#or-5-a-failed-coast-simulation-ends-in-a-null-pointer) | A failed coast simulation ends in a null pointer | Misleading error | Reported clearly | Reported clearly | Yes | No | No |
 | [OR-6](#or-6-some-sums-run-in-random-order) | Some sums run in random order | Last digits | Mostly fixed | Mostly fixed | Yes | No | No |
@@ -30,7 +30,8 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 | [OR-12](#or-12-a-tube-fin-set-of-zero-length-fails-the-flight) | A tube fin set of zero length fails the flight | Failed flight | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
 | [OR-13](#or-13-the-expression-name-check-never-finds-a-clash) | The expression name check never finds a clash | Two series under one name | Not in the engine | Not in the engine | Yes | No | No |
 | [OR-14](#or-14-rocksim-import-moves-a-launch-lugs-outer-diameter) | RockSim import moves a launch lug's outer diameter | Lug size, mass and drag | Not in the engine | Not in the engine | Yes | No | No |
-| [OR-15](#or-15-an-off-center-motor-cluster-in-an-off-axis-pod-loses-roll-inertia) | An off-center motor cluster in an off-axis pod loses roll inertia | Roll rate | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
+| [OR-15](#or-15-merged-into-or-3) | Merged into OR-3 | | | | | | |
+| [OR-16](#or-16-a-sign-right-after-a-comma-breaks-an-expression) | A sign right after a comma breaks an expression | Expression fails | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
 
 **Submitted** is "No" where our records show nothing sent to OpenRocket. Check their issue tracker for an existing report before sending one. Credit mmrocket-sim on the entries it found.
 
@@ -49,9 +50,9 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 
 ### OR-2: Base drag is wrong around in-line pods
 
-- **Where:** `aerodynamics/BarrowmanDragCalculator.java`, `calculateSymmetricComponentBaseArea` and `isTerminalSymmetricComponent`.
-- **Problem:** to decide whether a base is exposed, OpenRocket asks the component tree for the next body part. It can miss a part that continues the body from inside an in-line pod. The tube ahead is then charged its whole base as well as the pod's own. Nozzle relief is also applied to each stage or pod separately, although they share one base.
-- **Affects:** designs that continue the body inside a pod on the centerline, such as a boat tail in a pod.
+- **Where:** `rocketcomponent/SymmetricComponent.java`, `getNextSymmetricComponent` and `inline`; nozzle relief in `aerodynamics/BarrowmanDragCalculator.java`.
+- **Problem:** to decide whether a base is exposed, OpenRocket asks `getNextSymmetricComponent` for the next body part. For a part in an in-line pod, its offset check adds the stage's and the part's own offsets instead of the pod's, with the sign reversed, so it misses a part that continues the body from inside the pod. `getPreviousSymmetricComponent` makes the same check correctly with the pod's offsets. On a side booster, `inline` also rejects a pod on the booster's own axis, because the booster itself is off the rocket's axis. The tube ahead is then charged its whole base as well as the pod's own. Nozzle relief is also applied to each stage or pod separately, although they share one base.
+- **Affects:** designs that continue the body inside a pod on the centerline, such as a boat tail in a pod. The same check feeds stability warnings, automatic radius and boosters with in-line pods, which are wrong in the same designs.
 - **Measured:** base drag coefficient, power off, of one rocket with the same boat tail drawn two ways:
 
   | Mach | Tail as the next part | Tail in an in-line pod |
@@ -60,21 +61,28 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
   | 0.9 | 0.144 | 0.369 |
   | 1.5 | 0.107 | 0.273 |
 
-- **Fix:** look for what covers a base by its position along the centerline, not by tree order, and give the nozzle relief to the aftmost base.
-- **Ours:** fixed in the MMRocket model only, in both engines.
-- **Patch to OpenRocket:** Yes. Large. Our fix is a separate class (`InlinePodBases.java`) called from two hooks, so it has to be worked into OpenRocket's calculator. Open an issue first to agree on the approach.
-- **Record:** LEDGER, same entry as OR-1; the `mmrpod.*` lines of `test/parity/golden.txt`. Found by mmrocket-sim.
+- **Fix:** in `getNextSymmetricComponent`, check the pod's offsets, as `getPreviousSymmetricComponent` does. In `inline`, when one body is in a pod on the other, count only that pod's offset. Give the nozzle relief to the aftmost base.
+- **Not covered:** a pod body that ends inside the tube ahead, hidden by it, still gets its own base drag, as upstream gives it.
+- **Ours:** fixed in the MMRocket model only, in both engines, by a separate class (`InlinePodBases.java`) that finds what covers a base by its position along the centerline. It fixes the drag only, not the other users of the check.
+- **Patch to OpenRocket:** Yes. Medium. The two checks are a few lines; nozzle relief needs about 55 lines in the drag calculator. Written fresh, not from `InlinePodBases.java`. It changes results outside drag too, so open an issue first.
+- **If OpenRocket fixes it:** Classic follows, including stability warnings, automatic radius and boosters with in-line pods.
+- **Record:** LEDGER, same entry as OR-1; the `mmrpod.*` lines of `test/parity/golden.txt`. Found by mmrocket-sim. The faulty check was found 2026-12-18, in an independent review of the first patch.
 
-### OR-3: Off-axis tubes and single motors lose roll inertia
+### OR-3: Off-axis tubes and motors lose roll inertia
 
 - **Where:** `masscalc/MassCalculation.java`, `calculateMountData`; `rocketcomponent/RingComponent.java`, `getRotationalUnitInertia`.
-- **Problem:** a mass at distance r from the roll axis should add m·r² to the roll inertia. OpenRocket adds it for motors only when a mount holds more than one, and never adds it for the tubes themselves.
-- **Affects:** split clusters, and any single tube or ring placed off the axis. Only the roll rate transient changes. Altitude, CG and CP do not.
-- **Measured:** two motors 15 mm off the axis have 4.9% less loaded roll inertia drawn as two separate tubes than as one `double` cluster.
-- **Fix:** add the term for every instance, at any count, for tubes and motors.
-- **Ours:** fixed in both models and both engines. This is a deliberate exception to the rule.
-- **Patch to OpenRocket:** Yes. Medium. Our two patched files are the starting point. They leave the CG of an off-axis tube on the axis, which OpenRocket may want corrected too.
-- **Record:** LEDGER, "Off-axis tubes and motors carry their roll inertia", 2026-09-27. Found by mmrocket-sim.
+- **Problem:** a mass at distance r from the roll axis should add m·r² to the roll inertia. Two faults lose part of it:
+  - OpenRocket adds the term for motors only when a mount holds more than one, and never adds it for the tubes themselves.
+  - For a cluster, OpenRocket places the motors' mass on the mount's parent axis and adds only their spread about that axis. A mass m at offset d from its pod's axis, with the pod at offset D, has roll inertia m·|D + d|², which is m·D² + 2·m·(D·d) + m·d². The 2·m·(D·d) term is lost whenever the cluster's center is off its parent's axis. The tubes' own CG is already right there: `RingComponent.getComponentCG()` puts it at the mean of the offsets.
+- **Affects:** split clusters, any single tube, ring or motor placed off the axis, and a clustered inner tube with a radial position inside an off-axis pod or booster. Only the roll rate transient changes. Altitude and CP do not.
+- **Measured:**
+  - Two motors 15 mm off the axis have 4.9% less loaded roll inertia drawn as two separate tubes than as one `double` cluster.
+  - Two pods 60 mm off the axis, each holding a `double` cluster of A8 motors centered 12 mm off the pod's axis: the motors' roll inertia was 2.548e-4 kg·m² against 3.493e-4 worked by hand, 27% low.
+- **Fix:** one rule for every mount and every instance count: place the mass at the mean of its instance offsets, where it really is, and take the spread about that point, for tubes and motors. A single off-axis tube's lateral CG then moves off the axis to its real position, which changes pitch and yaw inertia slightly.
+- **Ours:** in both models and both engines, single off-axis tubes and motors carry their roll inertia. This is a deliberate exception to the rule. Our engines keep an off-axis tube's CG on the axis (LEDGER P6), and an off-center cluster in an off-axis pod still loses the cross term, as in OpenRocket.
+- **Patch to OpenRocket:** Yes. Medium. One patch covers both faults, written fresh rather than from our two patched files.
+- **If OpenRocket fixes it:** Classic follows, including the CG of a single off-axis tube, which means replacing LEDGER P6.
+- **Record:** LEDGER, "Off-axis tubes and motors carry their roll inertia", 2026-09-27, and its "Known residual". Found by mmrocket-sim. The cluster fault was confirmed in OpenRocket's own code 2026-12-17 as OR-15 and merged into this entry 2026-12-18.
 
 ### OR-4: A self-crossing fin outline is dropped without telling the caller
 
@@ -119,16 +127,9 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 - **If OpenRocket fixes it:** the simulator's `jvmSemantics.kernel.test.ts` uses this design to get a NaN error, and will need another one.
 - **Record:** this entry. Found 2026-12-15, while replacing the design OR-11 fixed in that test.
 
-### OR-15: An off-center motor cluster in an off-axis pod loses roll inertia
+### OR-15: Merged into OR-3
 
-- **Where:** `masscalc/MassCalculation.java`, `calculateMountData`.
-- **Problem:** a mass m at offset d from its pod's axis, with the pod at offset D from the rocket's axis, has roll inertia m·|D + d|², which is m·D² + 2·m·(D·d) + m·d². For a cluster, OpenRocket adds m·d² for each motor about the mount's parent axis but places the cluster's mass on that axis, so the step into the rocket's frame sees only D. The 2·m·(D·d) term is lost whenever the cluster's center is off its parent's axis.
-- **Affects:** a clustered inner tube with a radial position, inside an off-axis pod or booster. A cluster centered on its parent's axis loses nothing, because OpenRocket's cluster patterns sum to zero. The tubes themselves are right: `RingComponent.getComponentCG()` already puts a cluster's CG at the mean of its offsets.
-- **Measured:** two pods 60 mm off the axis, each holding a `double` cluster of A8 motors centered 12 mm off the pod's axis: the motors' roll inertia was 2.548e-4 kg·m² against 3.493e-4 worked by hand, 27% low.
-- **Fix:** place a cluster's motor mass at the mean of its instance offsets, where its tube's CG already is, and take the motors' spread about that point. For an off-center cluster this also moves the motors' lateral CG to the tube's, which changes pitch and yaw inertia slightly.
-- **Ours:** kept as OpenRocket has it, in both models and both engines.
-- **Patch to OpenRocket:** Yes. Small. It shares lines in `calculateMountData` with OR-3. Even with both, a single off-axis motor or tube inside an off-axis pod still misses the cross term, because OR-3 keeps a single tube's CG on the axis.
-- **Record:** LEDGER, "Off-axis tubes and motors carry their roll inertia", 2026-09-27, its "Known residual". Confirmed in OpenRocket's own code 2026-12-17.
+An off-center motor cluster in an off-axis pod losing roll inertia is now part of [OR-3](#or-3-off-axis-tubes-and-motors-lose-roll-inertia), since one fix covers both.
 
 ## Custom expressions
 
@@ -175,6 +176,17 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 - **Ours:** the engines take no expression names. The host's expression editor refuses a name already in use, ignoring case (`nameFault` in `customExpressions.ts`).
 - **Patch to OpenRocket:** Yes. Small. It is the same kind of fault as OR-9's symbol check, and the two patches add the same imports to `CustomExpression.java`.
 - **Record:** this entry. Found 2026-12-17, while fixing OR-9.
+
+### OR-16: A sign right after a comma breaks an expression
+
+- **Where:** `de/congrace/exp4j/InfixTranslator.java`, `substituteUnaryOperators`.
+- **Problem:** before tokenizing, a `-` is marked as a sign only at the start, after `(` or after another operator. After the comma between function arguments it stays a subtraction with nothing on its left, so `lclip(h,-5)` hits an `EmptyStackException`. `evaluate` catches it and only logs it, and the expression is NaN for the whole flight. A `+` after a comma fails the same way.
+- **Affects:** any custom expression that passes a negative number or a negated value as a second or later argument.
+- **Workaround:** write `lclip(h,0-5)`.
+- **Fix:** also treat a sign after `,` as a sign. Two conditions change.
+- **Ours:** kept as OpenRocket has it in both engines. engine-java uses OpenRocket's `InfixTranslator`, and `mark_signs` in engine-astra's `formula.rs` copies it. Once OpenRocket fixes it, our engines follow.
+- **Patch to OpenRocket:** Yes. Small. Two added conditions.
+- **Record:** this entry. Found 2026-12-17, in the independent review of the expression fixes.
 
 ## File import
 

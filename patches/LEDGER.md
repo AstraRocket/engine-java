@@ -1229,11 +1229,22 @@ both aero scorecards are unchanged (9/135 and 61/135).
   on. The cost is that roll inertia and lateral CG disagree about where an
   off-axis ring's mass is. That is the trade-off, not an oversight; P5 removed
   the part of it that made one ring type disagree with another.
+- **P6, 2026-12-18: the OpenRocket PR takes the other way.** The patch prepared
+  for OpenRocket (OR-3 in `OPENROCKET-ISSUES.md`, which now includes OR-15)
+  uses one rule: every mount's mass sits at the mean of its instance offsets,
+  at any count, and its spread is taken about that point, for tubes and motors.
+  A single off-axis tube's lateral CG therefore moves to its real offset and
+  gains pitch and yaw terms, and the cross term below is no longer lost. It
+  does not carry P5: rings other than `InnerTube` keep upstream's behavior,
+  since only `InnerTube` exposes a radial position in desktop. These patches
+  are unchanged until OpenRocket decides. If it merges the PR, Classic follows:
+  P6 is replaced by the PR's rule, the Known residual closes, P5 is reviewed
+  against it, and the flight lines that move are re-recorded.
 
 **Known residual**, shared with upstream's own cluster motors: the term is
 taken about the ring's PARENT axis. A tube offset d inside a pod set offset D is
 charged m * (D^2 + d^2) and misses the 2 * m * D.d cross term. Recorded, not
-modeled.
+modeled. The OpenRocket PR above fixes it.
 
 - **Guard:** `ParityMain.splitClusterScenarios`, six `mass.split.*` golden lines
   (split, `double`, and the on-axis control, each as structure and loaded).
