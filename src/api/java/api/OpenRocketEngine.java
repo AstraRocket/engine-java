@@ -512,6 +512,33 @@ public final class OpenRocketEngine {
         mc.setIgnitionDelay(ignitionDelay);
     }
 
+    /**
+     * Call after setMotorById: this configuration's own nozzle exit for the motor, meters, as desktop's
+     * MotorConfiguration holds it (an .ork's {@code <motor><nozzleexitdiameter>}). The stage's typed exit, when it has
+     * one, flies instead; 0 leaves the motor without one. A nozzle wider than the motor is clamped to it, as the
+     * stage's is in applyMotor. setMotorById starts each motor without one.
+     */
+    @JSExport
+    public static void setMotorNozzleById(int rocketHandle, String componentId, double nozzleExitDiameter) {
+        RocketCtx ctx = get(rocketHandle, RocketCtx.class, "a rocket");
+        RocketComponent comp = ctx.ids.get(componentId);
+        if (!(comp instanceof MotorMount)) {
+            throw new IllegalArgumentException(
+                    "Component id '" + componentId + "' is not a motor mount");
+        }
+        MotorConfiguration mc = ((MotorMount) comp).getMotorConfig(ctx.fcid);
+        if (mc == null || mc.getMotor() == null) {
+            throw new IllegalArgumentException(
+                    "No motor loaded on mount '" + componentId + "'; call setMotorById first");
+        }
+        nonNegativeArg("setMotorNozzleById nozzleExitDiameter", nozzleExitDiameter);
+        Double stageExit = ctx.nozzleDia.get(comp.getStage());
+        if (stageExit != null && stageExit > 0) {
+            return;
+        }
+        mc.setNozzleExitDiameter(Math.min(nozzleExitDiameter, mc.getMotor().getDiameter()));
+    }
+
     static IgnitionEvent ignitionEventOf(String name) {
         switch (name.toLowerCase().replace("_", "")) {
             case "automatic": return IgnitionEvent.AUTOMATIC;
