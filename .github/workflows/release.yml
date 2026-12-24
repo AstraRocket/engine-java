@@ -50,11 +50,21 @@ jobs:
         with:
           node-version: 24
 
-      # build.gradle pins the toolchain vendor to Adoptium.
+      # build.gradle pins the toolchain vendor to Adoptium. The JDK comes from
+      # Temurin's GitHub release, checked against its SHA-256, instead of through
+      # api.adoptium.net, which setup-java's `temurin` distribution needs.
+      - name: Download Temurin 21.0.12.1+1
+        if: steps.version.outputs.released == 'false'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/jdk.tar.gz" \
+            "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12.1%2B1/OpenJDK21U-jdk_x64_linux_hotspot_21.0.12.1_1.tar.gz"
+          echo "ce79869e1307ed8ee1e2baa86a412b1eb5b75d10a01006d788a6f968bcfaee94  $RUNNER_TEMP/jdk.tar.gz" | sha256sum -c -
+
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         if: steps.version.outputs.released == 'false'
         with:
-          distribution: temurin
+          distribution: jdkfile
+          jdkFile: ${{ runner.temp }}/jdk.tar.gz
           java-version: '21.0.12'
 
       - name: Build the engine into dist/
