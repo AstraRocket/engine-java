@@ -1295,7 +1295,11 @@ public class FinSetCalc extends RocketComponentCalc {
 		// Sharp TE ⇒ no base term. Scored against the ARCAS/Finner CD anchors.
 		// thicknessWave() gives the transonic rise to a peak at M1.05 and the
 		// decay along the branch above it.
-		if (supersonicAero && crossSection == FinSet.CrossSection.AIRFOIL) {
+		// Kbf alone takes this branch too, as in mmrocket-sim since its v0.075:
+		// at every Mach, because the classic transonic branch below continues
+		// the subsonic rise this one drops. With both flags off, and for a
+		// square or rounded cross section, nothing changes.
+		if ((supersonicAero || rogersKbf) && crossSection == FinSet.CrossSection.AIRFOIL) {
 			double tc = (macLength > MathUtil.EPSILON) ? thickness / macLength : 0;
 			double wave = thicknessWave(mach, 16.0 / 3.0, tc);
 			// Two-edge sweep relief (see thicknessWaveSweepFactor).

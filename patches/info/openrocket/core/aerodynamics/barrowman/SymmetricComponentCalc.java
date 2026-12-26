@@ -296,6 +296,20 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 	 * correlation instead of the sinphi-driven branch (see the OGIVE case). */
 	private boolean fleemanNose = false;
 	private double fleemanN = 0;
+	/**
+	 * PATCH (RASAero): Rogers Kbf without the supersonic model takes the Fleeman
+	 * ogive branch (OGIVE case) for its transonic and supersonic wave drag, as in
+	 * mmrocket-sim since 2026-10-11. This holds the curve Kbf had before, which it
+	 * keeps at and below KBF_NOSE_ONSET_MACH bit for bit. From there the curve is
+	 * smoothstepped to the Fleeman drag-divergence tail and is whole at Mach 1,
+	 * where it meets the Fleeman bridge. The blend takes the signed difference:
+	 * on a secant ogive the old curve can sit above the tail. The supersonic
+	 * model keeps its pure Fleeman curve at every Mach. Null when not used.
+	 */
+	private LinearInterpolator kbfSubsonicNose = null;
+	private static final double KBF_NOSE_ONSET_MACH = 0.8;
+	/** Set only while building kbfSubsonicNose: the OGIVE case skips the Fleeman branch. */
+	private boolean forceClassicNose = false;
 
 	@Override
 	public double calculatePressureCD(FlightConditions conditions,
@@ -362,6 +376,16 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 
 		// All nose cones and shoulders from pre-calculated and interpolating
 		if (interpolator == null) {
+			// PATCH (RASAero): Kbf alone keeps its old curve below Mach 1; see
+			// kbfSubsonicNose.
+			if (rogersKbf && !supersonicAero && isNoseShape && shape == Transition.Shape.OGIVE
+					&& param >= 0.35) {
+				forceClassicNose = true;
+				calculateNoseInterpolator();
+				kbfSubsonicNose = interpolator;
+				forceClassicNose = false;
+				analyticNose = false;
+			}
 			calculateNoseInterpolator();
 		}
 
@@ -373,7 +397,10 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 		// Fleeman/Bonney correlation Mach shape (1.59 + 1.83/M^2).
 		double mach = conditions.getMach();
 		double cd;
-		if (supersonicAero && mach > interpolatorMaxMach()) {
+		// fleemanNose is set only with Kbf or the supersonic model on (the OGIVE
+		// case), so Kbf alone continues on the Fleeman branch above Mach 1.3 while
+		// the conical and table decays stay the supersonic model's.
+		if ((supersonicAero || fleemanNose) && mach > interpolatorMaxMach()) {
 			double mEnd = interpolatorMaxMach();
 			if (fleemanNose) {
 				// PATCH (RASAero): Fleeman ogive nose wave drag,
@@ -399,6 +426,15 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 			}
 		} else {
 			cd = interpolator.getValue(mach);
+			if (kbfSubsonicNose != null && mach < 1) {
+				double old = kbfSubsonicNose.getValue(mach);
+				if (mach <= KBF_NOSE_ONSET_MACH) {
+					cd = old;
+				} else {
+					double t = (mach - KBF_NOSE_ONSET_MACH) / (1 - KBF_NOSE_ONSET_MACH);
+					cd = old + t * t * (3 - 2 * t) * (cd - old);
+				}
+			}
 		}
 		return cd * frontalArea / conditions.getRefArea();
 	}
@@ -578,7 +614,9 @@ public class SymmetricComponentCalc extends RocketComponentCalc {
 				// secant ogives (param < 0.35, which route through the same
 				// interpolator with a true cone slope) and every non-nose
 				// transition keep the classic branch.
-				if (supersonicAero && isNoseShape && param >= 0.35) {
+				// Kbf alone takes this branch too, as in mmrocket-sim since
+				// 2026-10-11; with both flags off nothing changes.
+				if ((supersonicAero || rogersKbf) && !forceClassicNose && isNoseShape && param >= 0.35) {
 					interpolator = calculateFleemanNoseInterpolator();
 					break;
 				}
