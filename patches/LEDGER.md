@@ -2050,3 +2050,18 @@ Results: engine-astra took the same change and holds eight noses flown with Kbf 
 from Mach 0.3 to 6 (its `kbf_noses.json`); the largest difference is 4e-15. No parity value moved and no validation
 score moved, classic or MMRocket: none of them flies Kbf alone on such a nose. Four of engine-astra's Java goldens
 moved, each with Kbf alone and an ogive nose.
+
+## The event queue is no longer written out at every event - 2026-12-25
+
+From mmrocket-sim v0.262. In `handleEvents` upstream traces the whole remaining event queue once per event. The text is
+built whether or not anything prints it, and the queue grows with the number of motors, so a flight's cost grew with
+the square of its motor count.
+
+- `info/openrocket/core/simulation/BasicEventSimulationEngine.java` `8524f6f7d31b`: 959 to 961 lines. WHY: the trace of
+  the remaining queue is gone, with a comment in its place. It printed nothing in this build, so no result can move.
+  It applies to every model: the line computes nothing a flight uses.
+
+Results: a rocket with 160 motor tubes, each with a motor, flew in 7.6 s on the JavaScript build before and flies in
+1.5 s now; with 80 tubes 2.3 s became 0.7 s, with 40 tubes 0.8 s became 0.3 s, and with 10 tubes 0.19 s became 0.14 s.
+The apogees are the same to the 0.01 m printed (2549.62 m with 160 tubes). mmrocket-sim v0.262's shipped engine flies
+the same four in 0.19, 0.70, 1.4 and 2.3 s. No parity value moved and no validation score moved.
