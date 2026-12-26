@@ -2014,3 +2014,39 @@ our patch still charged the square or rounded cross section's base there, on top
 Results: 24 of the 249 designs held to mmrocket-sim had 0.4 to 31 percent too much drag, and all 249 now match within
 6e-7. No parity value moved and no validation score moved: the fixtures with a section state the airfoil cross section,
 which has no base drag to charge twice.
+
+## Kbf alone gives an airfoil cross section its thickness wave drag - 2026-12-25
+
+Found by flying one rocket on mmrocket-sim's shipped engine and on ours with Rogers Kbf on and the supersonic model off.
+Since its v0.075 mmrocket-sim gives a fin with an airfoil cross section and no named airfoil section the thickness wave
+drag under either flag, in place of the blunt leading edge's pressure drag. Our patch did so under the supersonic model
+only, so with Kbf alone such a fin kept OpenRocket's blunt edge.
+
+- `info/openrocket/core/aerodynamics/barrowman/FinSetCalc.java` `b693ba21755e`: 829 to 833 lines. WHY: in
+  `calculatePressureCD` the branch for an airfoil cross section is taken with Kbf or the supersonic model on, as in
+  mmrocket-sim. With both flags off, with both on, and for a square or rounded cross section, nothing changes.
+
+Results: on a small model rocket with three such fins the fin set's drag at Mach 0.3 goes from 0.1610 to 0.1489 and the
+apogee with Kbf alone from 444.4 m to 450.1 m, which is mmrocket-sim's 450.06 m. engine-astra now holds five designs'
+fin drag with Kbf alone to mmrocket-sim's shipped engine from Mach 0.3 to 2.3 (its `kbf_airfoil_fins.json`). No parity
+value moved and no validation score moved: none of them flies Kbf alone on such a fin. Five of engine-astra's Java
+goldens moved, each with Kbf alone and an airfoil cross section.
+
+## Kbf alone gives an ogive nose the Fleeman wave drag - 2026-12-25
+
+Found with the fin change above: with it in, a rocket flown with Kbf alone still had 15 to 20 percent less drag than
+mmrocket-sim above Mach 1.3, all of it in the nose. Since 2026-10-11 mmrocket-sim gives a nose ogive that is not
+cone-like (shape parameter 0.35 or more) the Fleeman wave drag with Kbf on and the supersonic model off, where ours gave
+it under the supersonic model only.
+
+- `info/openrocket/core/aerodynamics/barrowman/SymmetricComponentCalc.java` `e9c8eb9d8b27`: 453 to 491 lines. WHY: with
+  Kbf on and the supersonic model off, such a nose takes the Fleeman bridge from Mach 1 to 1.3 and the Fleeman curve
+  above it, as in mmrocket-sim. Below Mach 1 it keeps the curve Kbf had before (`kbfSubsonicNose`), bit for bit to
+  Mach 0.8, then blended into the Fleeman drag-divergence tail by a smoothstep that is whole at Mach 1. With both flags
+  off nothing changes, and nothing changes with both on: the supersonic model keeps its pure Fleeman curve at every
+  Mach. Cones, cone-like ogives, the table shapes and transitions keep their curves under Kbf alone.
+
+Results: engine-astra took the same change and holds eight noses flown with Kbf alone to mmrocket-sim's shipped engine
+from Mach 0.3 to 6 (its `kbf_noses.json`); the largest difference is 4e-15. No parity value moved and no validation
+score moved, classic or MMRocket: none of them flies Kbf alone on such a nose. Four of engine-astra's Java goldens
+moved, each with Kbf alone and an ogive nose.
