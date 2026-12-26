@@ -64,7 +64,7 @@ jobs:
         if: steps.version.outputs.released == 'false'
         with:
           distribution: jdkfile
-          jdkFile: ${{ runner.temp }}/jdk.tar.gz
+          jdk-file: ${{ runner.temp }}/jdk.tar.gz
           java-version: '21.0.12'
 
       - name: Build the engine into dist/
