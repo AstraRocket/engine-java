@@ -404,7 +404,9 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 		log.trace("HandleEvents: current branch = " + currentStatus.getFlightDataBranch().getName());
 		for (event = nextEvent(); event != null; event = nextEvent()) {
 			log.trace("Obtained event from queue:  " + event.toString());
-			log.trace("Remaining EventQueue = " + currentStatus.getEventQueue().toString());
+			// PATCH(astrarrocketjs): upstream traces the whole remaining queue here. The text was built at every
+			// event though nothing prints it, so a flight's cost grew with the square of its queue. As in mmrocket-sim
+			// since its v0.262.
 
 			// Check for motor ignition events, add ignition events to queue
 			for (MotorClusterState state : currentStatus.getActiveMotors() ){
