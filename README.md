@@ -20,6 +20,7 @@ engine-java/
   build.gradle            TeaVM build: JS (teavm.js) + WASM-GC (teavm.wasmGC); see "Build" below
   package.json            no deps, nothing to install: named `npm run` entry points, and what a release packs
   build-engine.mjs        one-step build into dist/  (both targets; --js / --wasm for one)
+  version.mjs             raise package.json's version: patch, or minor or major as an argument (version.bat, version.sh run it)
   dist/                   the build outputs (gitignored); a release publishes them
   .github/workflows/      ci.yml (the checks, on pull requests) + release.yml (a new version on master → GitHub release v<version>)
   build-openrocket.mjs    desktop OpenRocket, unmodified, at extract/UPSTREAM, into .openrocket-build (see "Build")
@@ -216,6 +217,8 @@ Every build prints **"Deprecated Gradle features were used in this build, making
 ## Release
 
 Bump `version` in `package.json` and merge the change to `master`. That is the whole release.
+
+`version.bat` (Windows) or `version.sh` does the bump: it raises the patch number, or the minor or major one when passed `minor` or `major` (`version.bat minor`, `bash version.sh major`), and makes no git commit or tag.
 
 `.github/workflows/release.yml` runs on every push to `master`. When no release `v<version>` exists for `package.json`'s `version` (for 0.2.0, `v0.2.0`), it builds with `node build-engine.mjs` and creates the GitHub release and its tag on that commit, with exactly these assets. When the release exists already, it does nothing; to retry one that failed, run the workflow from the Actions tab:
 
