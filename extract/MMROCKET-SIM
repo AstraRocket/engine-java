@@ -873,7 +873,50 @@
 # printed parts and drawings, accessibility, weather and winds aloft, number
 # boxes, OpenRocket 26.11 file curves, their catalog refresh, API receipts and
 # CI, all their own features.
+#
+# 2026-12-28: reviewed 2fa2e666 through 9890ecf4 (v0.270 to v0.276,
+# 2026-12-27 to 2026-12-28), 56 commits, 157 files, by git diff.
+#
+# ENGINE: packages/engine, engine-java and validation did not change. Nothing
+# for either model.
+#
+# NOZZLES: no exit moved.
+#
+# ALREADY OURS: v0.275's RockSim canopy with straight sides flown at the
+# polygon's area (rktImport.ts equivalentDiameter) and Save .rkt writing
+# SideCount 0. v0.272's 26.11 parts inside a mass component: our kernel has
+# 26.11's MassComponent.isCompatible, so the tree builds and the parts count
+# at their own stations (checked with a parachute inside a mass component).
+# v0.272's 26.11 document materials with a shear modulus and the three groups
+# that replaced "Threads & lines". v0.271's tab that stays put when "Tab offset
+# from" changes (DimensionFields.tsx rebaseTabOffset).
+#
+# ALREADY OURS, SAVE .CDX1: v0.272's staging delays as RASAero counts them
+# (separation from burnout, ignition from separation; rasaero/simulation.ts
+# stagingDelays) and a downwind rod written as a negative wind speed (the
+# signed headwind in rasaero/launchSite.ts).
+#
+# TAKEN IN THE SIMULATOR: v0.275's six-field .eng header (OpenMotor with no
+# maker), read as the maker Custom (motors/engParser.ts). Desktop's
+# RASPMotorLoader refuses it (7 fields exactly, 24.12 and 26.11).
+#
+# TAKEN IN THE SIMULATOR, FROM DESKTOP: v0.275 and v0.276's .CDX1 motor
+# names from RASAero II's own list. Ours ports desktop's
+# OPENROCKET_TO_RASAERO_MOTOR, in our pinned OpenRocket (rasp.eng, synced by
+# sync-rasaero-motors.mjs), not their matcher, and adds a propellant guard:
+# a code in RASAero's name that names another propellant, or with no code a
+# catalog twin of another propellant in the same case, leaves the motor out.
+# It refuses their three AMW motors of v0.276's correction too
+# (rasaero/motorNames.ts). Also desktop's LR-EX, DEAP-EX, Hist and NoThrust
+# makers; the catalog's makers RASAero does not list (Kosdon, Jambol, Ultra,
+# Klima, TSP, PP, SCR, ZEVETA, Alpha: 89 motors) stay out.
+#
+# NOT APPLICABLE: deployment charges, opening a .CDX1 (we only save one),
+# their limits on files built to block the app (ours
+# are in ork/importLimits.ts), export file names, flights kept current after a
+# save, the typed nozzle exit kept per configuration, notes and the user
+# guide, all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = 2fa2e666f3c1b2a1779a4b035be1a7e5f42ccddf
-version = 0.270
-dated   = 2026-12-27
+ref     = 9890ecf46066de7647104be6a28a060615d73a73
+version = 0.276
+dated   = 2026-12-28
