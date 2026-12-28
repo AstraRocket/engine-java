@@ -30,6 +30,11 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 	private Motor motor = null;
 	private double ejectionDelay = 0.0;
 	private double nozzleExitDiameter = 0.0;
+	// PATCH(astrarrocketjs): see patches/LEDGER.md, "The nozzle terms fade at the end of the burn". The published
+	// throat, which the facade sets only for the MMRocket model; NaN leaves the motor's nozzle terms as upstream.
+	private double nozzleThroatDiameter = Double.NaN;
+	// PATCH(astrarrocketjs): the simulation's tail-off constants for this throat and exit, kept, never copied.
+	private Object nozzleTailoffCache = null;
 
 	private boolean ignitionOveride = false;
 	private double ignitionDelay = 0.0;
@@ -62,6 +67,7 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 			motor = _source.motor;
 			ejectionDelay = _source.ejectionDelay;
 			nozzleExitDiameter = _source.nozzleExitDiameter;
+			nozzleThroatDiameter = _source.nozzleThroatDiameter;
 			ignitionOveride = _source.ignitionOveride;
 			ignitionEvent = _source.getIgnitionEvent();
 			ignitionDelay = _source.getIgnitionDelay();
@@ -155,6 +161,25 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 		for (MotorConfiguration listener : configListeners) {
 			listener.setNozzleExitDiameter(diameter);
 		}
+	}
+
+	/** PATCH(astrarrocketjs): the published nozzle throat diameter, m; NaN when it is not flown. */
+	public double getNozzleThroatDiameter() {
+		return nozzleThroatDiameter;
+	}
+
+	/** PATCH(astrarrocketjs): NaN, or a positive finite throat diameter in metres. */
+	public void setNozzleThroatDiameter(double diameter) {
+		this.nozzleThroatDiameter = diameter > 0 && Double.isFinite(diameter) ? diameter : Double.NaN;
+	}
+
+	/** PATCH(astrarrocketjs): the simulation's cache of this motor's tail-off constants. */
+	public Object getNozzleTailoffCache() {
+		return nozzleTailoffCache;
+	}
+
+	public void setNozzleTailoffCache(Object cache) {
+		this.nozzleTailoffCache = cache;
 	}
 
 	public CoordinateIF getPosition() {
@@ -276,6 +301,7 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 		clone.motor = this.motor;
 		clone.ejectionDelay = this.ejectionDelay;
 		clone.nozzleExitDiameter = this.nozzleExitDiameter;
+		clone.nozzleThroatDiameter = this.nozzleThroatDiameter;
 		clone.ignitionOveride = this.ignitionOveride;
 		clone.ignitionDelay = this.ignitionDelay;
 		clone.ignitionEvent = this.ignitionEvent;
@@ -288,6 +314,7 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 		clone.motor = this.motor;
 		clone.ejectionDelay = this.ejectionDelay;
 		clone.nozzleExitDiameter = this.nozzleExitDiameter;
+		clone.nozzleThroatDiameter = this.nozzleThroatDiameter;
 		clone.ignitionOveride = this.ignitionOveride;
 		clone.ignitionDelay = this.ignitionDelay;
 		clone.ignitionEvent = this.ignitionEvent;
@@ -301,6 +328,7 @@ public class MotorConfiguration implements FlightConfigurableParameter<MotorConf
 		this.motor = configuration.motor;
 		this.ejectionDelay = configuration.ejectionDelay;
 		this.nozzleExitDiameter = configuration.nozzleExitDiameter;
+		this.nozzleThroatDiameter = configuration.nozzleThroatDiameter;
 		this.ignitionOveride = configuration.ignitionOveride;
 		this.ignitionDelay = configuration.ignitionDelay;
 		this.ignitionEvent = configuration.ignitionEvent;

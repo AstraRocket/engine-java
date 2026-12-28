@@ -63,7 +63,7 @@ function datesMatch() {
 }
 
 const STEPS = [
-  ['parity', () => node('test/parity/parity.mjs', '--expect-lines', '464')],
+  ['parity', () => node('test/parity/parity.mjs', '--expect-lines', '467')],
   ['reproducible', rebuildMatches],
   ['extract', () => node('extract/extract.mjs', '--check')],
   ['date', datesMatch],

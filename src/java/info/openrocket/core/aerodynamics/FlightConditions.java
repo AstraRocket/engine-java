@@ -43,6 +43,9 @@ public class FlightConditions implements Cloneable, ChangeSource, Monitorable {
 	 * component assembly whose terminal base wake they affect.
 	 */
 	private Map<ComponentAssembly, Double> thrustingNozzleExitAreas = new HashMap<>();
+	// PATCH(astrarrocketjs): see patches/LEDGER.md, "The nozzle terms fade at the end of the burn". The exit areas the
+	// pressure thrust credits when a motor's fade differs from its relief's; null when they are the base drag's.
+	private Map<ComponentAssembly, Double> pressureThrustNozzleExitAreas = null;
 
 	/** Angle of attack. */
 	private double aoa = 0;
@@ -212,6 +215,29 @@ public class FlightConditions implements Cloneable, ChangeSource, Monitorable {
 	public double getThrustingNozzleExitArea() {
 		double totalArea = 0;
 		for (double area : thrustingNozzleExitAreas.values()) {
+			totalArea += area;
+		}
+		return totalArea;
+	}
+
+	/**
+	 * PATCH(astrarrocketjs): the exit areas the pressure thrust credits, by assembly, when the MMRocket model's
+	 * tail-off fades them apart from the base drag's; null puts back {@link #getThrustingNozzleExitArea()}.
+	 */
+	public void setPressureThrustNozzleExitAreas(Map<ComponentAssembly, Double> areas) {
+		pressureThrustNozzleExitAreas = areas == null ? null : new HashMap<>(areas);
+	}
+
+	/**
+	 * PATCH(astrarrocketjs): the total exit area of the thrusting motors that the pressure thrust credits; without
+	 * a tail-off, {@link #getThrustingNozzleExitArea()}.
+	 */
+	public double getPressureThrustNozzleExitArea() {
+		if (pressureThrustNozzleExitAreas == null) {
+			return getThrustingNozzleExitArea();
+		}
+		double totalArea = 0;
+		for (double area : pressureThrustNozzleExitAreas.values()) {
 			totalArea += area;
 		}
 		return totalArea;
@@ -522,6 +548,9 @@ public class FlightConditions implements Cloneable, ChangeSource, Monitorable {
 			cond.listenerList = new ArrayList<>();
 			cond.event = new EventObject(cond);
 			cond.thrustingNozzleExitAreas = new HashMap<>(thrustingNozzleExitAreas);
+			if (pressureThrustNozzleExitAreas != null) {
+				cond.pressureThrustNozzleExitAreas = new HashMap<>(pressureThrustNozzleExitAreas);
+			}
 			cond.atmosphericConditions = atmosphericConditions.clone();
 			return cond;
 		} catch (CloneNotSupportedException e) {

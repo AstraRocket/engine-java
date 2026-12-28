@@ -839,7 +839,41 @@
 # J350W-OLD and E6, their catalog refresh and CI shards, all their own
 # features. ThrustCurve's renames and delay lists reach ours with its own
 # catalog refresh.
+#
+# 2026-12-27: reviewed 50f0b750 through 2fa2e666 (v0.254 to v0.270,
+# 2026-12-15 to 2026-12-27), 227 commits, 688 files, by git diff.
+#
+# TAKEN: v0.265's tail-off, their SEP_LINEAR law: as the curve's thrust falls
+# below the nozzle's separation thrust, the pressure thrust and the base relief
+# fade with it, each motor on its own. MMRocket model only (the Kbf and
+# supersonic flags), with the motor's nozzle throat, which the facade takes
+# with setMotorThroatById. LEDGER 2026-12-27. engine-astra holds its own port to
+# their probe within 1e-12 and eight flights within 3e-4.
+#
+# ALREADY TAKEN: v0.262's event queue no longer written out at every event
+# (LEDGER 2026-12-25), and the Kbf airfoil and ogive nose changes (LEDGER
+# 2026-12-25).
+#
+# NOT TAKEN: the research arms behind the tail-off (the -p30 and -p50 laws, the
+# first SP-8039 rounds and their switches), default off in theirs.
+#
+# NOZZLES: five exits added (G72DM-14A, G75M-13A, G80T-14A and G125T-14A at
+# 0.011125 m, K76WN-P at 0.015875 m); no exit moved. Every row now carries its
+# throat, which the simulator copies with its exit.
+#
+# TAKEN: the spill hole their app flies (tree/canopyVent.ts and engineTree):
+# a parachute's Cd scaled by 1 - (h/D)^2, the hole capped at 0.95 D. MMRocket
+# model only; desktop has no spill hole. LEDGER 2026-12-27, "The MMRocket
+# model flies a parachute's spill hole".
+#
+# TAKEN IN THE SIMULATOR: a RockSim file's launch guide length sets the rod
+# length, as desktop OpenRocket's importer does.
+#
+# NOT APPLICABLE: Dangers and notes, Undo, saves, the offline copy, Batch,
+# printed parts and drawings, accessibility, weather and winds aloft, number
+# boxes, OpenRocket 26.11 file curves, their catalog refresh, API receipts and
+# CI, all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = 50f0b750958b5758889b5aeac51268fa75835907
-version = 0.254
-dated   = 2026-12-21
+ref     = 2fa2e666f3c1b2a1779a4b035be1a7e5f42ccddf
+version = 0.270
+dated   = 2026-12-27

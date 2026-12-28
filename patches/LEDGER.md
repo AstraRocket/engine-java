@@ -2065,3 +2065,62 @@ Results: a rocket with 160 motor tubes, each with a motor, flew in 7.6 s on the 
 1.5 s now; with 80 tubes 2.3 s became 0.7 s, with 40 tubes 0.8 s became 0.3 s, and with 10 tubes 0.19 s became 0.14 s.
 The apogees are the same to the 0.01 m printed (2549.62 m with 160 tubes). mmrocket-sim v0.262's shipped engine flies
 the same four in 0.19, 0.70, 1.4 and 2.3 s. No parity value moved and no validation score moved.
+
+## The MMRocket model fades the nozzle at tail-off - 2026-12-27
+
+From mmrocket-sim v0.265 (their `SEP_LINEAR` law, the default since then; see `extract/MMROCKET-SIM`). As a motor's
+thrust falls toward burnout its chamber pressure falls with it, the flow separates inside the nozzle, and the exit no
+longer runs full. Theirs scales the pressure thrust by `f = min(1, F/F_sep,stand)` and the base relief by
+`r = min(1, F/F_sep,flight)`, where F is one copy's curve thrust and `F_sep` the thrust at which the nozzle separates
+at the ambient pressure: the chamber pressure where the exit pressure is 0.40 of ambient (SP-8039's separation rule,
+its eq. 32), times the throat area and the thrust coefficient of eqs. 22, 66 and 67, with gamma 1.20 and an efficiency
+of 0.96. It needs the throat, so a motor carries one now, from the host. A motor with no throat, or an exit no wider
+than its throat, is not faded, and neither is one with no ambient pressure.
+
+- `info/openrocket/core/motor/MotorConfiguration.java` `660af020cd1b`: a new patch, 367 to 395 lines. WHY: a motor
+  configuration carries its nozzle throat diameter (NaN when none) and the tail-off built for it, copied with it like
+  the nozzle exit.
+- `info/openrocket/core/aerodynamics/FlightConditions.java` `155d127de55b`: a new patch, 583 to 612 lines. WHY: the
+  conditions carry the exit areas the pressure thrust credits apart from the ones the base relief credits. With no
+  fade they are the same map, and the getter answers the relief's as before.
+- `info/openrocket/core/simulation/AbstractSimulationStepper.java` `f265c2d7105c`: a new patch, 797 to 842 lines. WHY:
+  where it sets each thrusting motor's exit area it applies `f` and `r` from the motor's tail-off, at that motor's
+  copy thrust and the ambient pressure. A motor without a throat keeps its whole area in both maps.
+- `info/openrocket/core/simulation/AbstractRKSimulationStepper.java` `fee0e2a6184c`: a new patch, 401 to 402 lines.
+  WHY: the pressure thrust reads the faded areas.
+- `@patches` (the list of patched files) `3407ac1edfdf`: 23 to 27 files, the four above. WHY: the four new patches.
+
+The law itself is a new shim, `src/shims/java/info/openrocket/core/simulation/NozzleTailoff.java`, which shadows no
+upstream class. The facade sets the throat with `setMotorThroatById` and gives it to a motor only when the Rogers Kbf
+or supersonic flag is on, so the classic model never sees one and stays bit-identical. Theirs averages the fade over a
+stage by each nozzle's copies and exit area; ours scales each motor's own exit by its own fade, which is the same sum.
+
+Results: the parity run has three new lines (`mmrtailoff.*`), a C motor under a typed 4.8 mm exit with a 1.854 mm
+throat: the throat on the MMRocket flags takes the apogee from 160.92 m to 160.63 m, and the `off` line flies the
+throat with the flags off, where the facade never hands it to the motor. No other parity value moved and no validation score moved. engine-astra took the same change and holds the law
+to mmrocket-sim's own probe within 1e-12 over 103 throat and exit pairs, and eight flights within 3e-4 of theirs; its
+new Java golden `nozzle/tailoff` flies this build's answer.
+
+## The MMRocket model flies a parachute's spill hole - 2026-12-27
+
+From mmrocket-sim v0.270 (their `tree/canopyVent.ts` and the spill-hole step of `engineTree`). Desktop has no spill
+hole on a parachute; it reads one only from a RockSim file, where it takes it out of the canopy area on import. Their
+app flies a chute's spill hole by scaling its Cd by the canopy left, `1 - (h/D)^2`, with the hole capped at 0.95 D and
+no scaling for a canopy with no positive diameter. Their `.ork` files carry it as `spillholediameter`, which the host
+sends as the parachute's `spillHoleDiameter`.
+
+- `info/openrocket/core/simulation/BasicLandingStepper.java` `8e843e662101`: a new patch, 17 lines. WHY: the landing
+  stepper takes a share of each deployed device's Cd, set by the engine, and multiplies the device's Cd by it. With no
+  shares set, or a device not in them, the Cd is upstream's.
+- `info/openrocket/core/simulation/BasicEventSimulationEngine.java` `aef9038b2a25`: 26 to 37 lines. WHY: the engine
+  carries the shares to its landing stepper and to the coast engine it starts, as it carries the curve-point flag.
+- `@patches` (the list of patched files) `baa3707c21fa`: 27 to 28 files, `BasicLandingStepper.java` added. WHY: the new
+  patch above.
+
+The facade records each parachute's spill hole when it builds the tree, a non-finite or non-positive one being no hole
+as theirs reads it, and hands the shares to the engine only when the Rogers Kbf or supersonic flag is on, measured
+against the canopy's diameter at flight time. The classic model never gets them and stays bit-identical.
+
+Results: the parity run has three new lines (`mmrspill.*`), a 60 mm hole in a 0.30 m canopy of Cd 0.8. On the MMRocket
+flags the hole takes the landing speed from 3.678 m/s to 3.754 m/s, the ratio `1/sqrt(0.96)` the share gives; the
+`off` line flies the hole with the flags off and lands at the speed of the unvented chute. No other parity value moved.

@@ -63,7 +63,7 @@ for (const target of targets) {
 const EXPECTED_EXPORTS = [
   'buildRocket', 'reset', 'getStaticInfo', 'getComponentInfo', 'getComponentMasses',
   'getAeroSweep', 'simulateJson', 'checkExpressions', 'setMotorById', 'setMotorIgnitionById',
-  'setMotorNozzleById',
+  'setMotorNozzleById', 'setMotorThroatById',
   // Facade names only: the drag calculator's own setters appear in any build.
   'setSupersonicAero', 'setRogersModifiedBarrowman', 'setStubbyNoseDrag',
   'runParity', 'free',

@@ -55,6 +55,8 @@ public final class ParityMain {
         mmrocketBaseAndDampingScenarios();
         mmrocketInlinePodScenarios();
         mmrocketCurvePointScenarios();
+        mmrocketTailoffScenarios();
+        mmrocketSpillHoleScenarios();
         groupingScenarios();
     }
 
@@ -677,6 +679,72 @@ public final class ParityMain {
                     "{\"rodLength\":1.5,\"timeStep\":0.1,\"maxTime\":20,\"series\":\"full\"}"));
             double[] time = doublesOf(asMap(flight.get("series")).get("time"));
             line("mmrcurve." + (on ? "on" : "off"), time[1], time[8], time[9], time[10], time[11], time[12]);
+        }
+    }
+
+    /**
+     * A motor with a typed stage exit and a throat, flown with the flags off, then on without the throat and on with
+     * it: only the last fades its nozzle terms at the end of the burn (setMotorThroatById).
+     */
+    private static void mmrocketTailoffScenarios() {
+        String json = "{\"components\":[{\"type\":\"stage\",\"id\":\"s\",\"nozzleExitDiameter\":0.0048,\"children\":["
+                + "{\"type\":\"nosecone\",\"length\":0.07,\"aftRadius\":0.012,\"thickness\":0.001},"
+                + "{\"type\":\"bodytube\",\"length\":0.42,\"outerRadius\":0.012,\"thickness\":0.0005,\"children\":["
+                + "{\"type\":\"trapezoidfinset\",\"finCount\":3,\"rootChord\":0.05,\"tipChord\":0.03,\"sweep\":0.02,\"height\":0.05,\"thickness\":0.002},"
+                + "{\"type\":\"innertube\",\"id\":\"m\",\"length\":0.07,\"outerRadius\":0.0095,\"thickness\":0.0005,\"motorMount\":true,"
+                + "\"position\":{\"method\":\"bottom\",\"offset\":0}}]}]}]}";
+        String[] cases = { "off", "on.nothroat", "on" };
+        for (String c : cases) {
+            int r = api.OpenRocketEngine.buildRocket(json);
+            api.OpenRocketEngine.setMotorById(r, "m", "C", 0.018, 0.07,
+                    new double[] { 0, 0.05, 0.2, 0.5, 0.9, 1.2, 1.4, 1.5 },
+                    new double[] { 0, 9, 5, 4, 3.5, 2, 0.6, 0 },
+                    new double[] { 0.024, 0.0238, 0.0228, 0.0212, 0.0193, 0.0181, 0.0176, 0.0175 },
+                    0.035, 5);
+            if (!c.equals("on.nothroat")) {
+                api.OpenRocketEngine.setMotorThroatById(r, "m", 0.001854);
+            }
+            boolean on = !c.equals("off");
+            api.OpenRocketEngine.setRogersModifiedBarrowman(r, on);
+            api.OpenRocketEngine.setSupersonicAero(r, on);
+            java.util.Map<String, Object> summary = asMap(api.JsonLite.parseObject(api.OpenRocketEngine.simulateJson(r,
+                    "{\"rodLength\":1.0}")).get("summary"));
+            line("mmrtailoff." + c,
+                    api.JsonLite.dbl(summary, "maxAltitude", Double.NaN),
+                    api.JsonLite.dbl(summary, "maxVelocity", Double.NaN));
+        }
+    }
+
+    /**
+     * A chute with a spill hole, flown with the flags off, then on without the hole and on with it: only the last
+     * scales its Cd by the canopy left, 1 - (h/D)^2 (mmrocket-sim's flownCanopyVent), so it lands faster.
+     */
+    private static void mmrocketSpillHoleScenarios() {
+        String[] cases = { "off", "on.nohole", "on" };
+        for (String c : cases) {
+            String hole = c.equals("on.nohole") ? "" : ",\"spillHoleDiameter\":0.06";
+            String json = "{\"components\":[{\"type\":\"stage\",\"id\":\"s\",\"children\":["
+                    + "{\"type\":\"nosecone\",\"length\":0.07,\"aftRadius\":0.012,\"thickness\":0.001},"
+                    + "{\"type\":\"bodytube\",\"length\":0.42,\"outerRadius\":0.012,\"thickness\":0.0005,\"children\":["
+                    + "{\"type\":\"trapezoidfinset\",\"finCount\":3,\"rootChord\":0.05,\"tipChord\":0.03,\"sweep\":0.02,\"height\":0.05,\"thickness\":0.002},"
+                    + "{\"type\":\"parachute\",\"id\":\"p\",\"diameter\":0.30,\"cd\":0.8" + hole + "},"
+                    + "{\"type\":\"innertube\",\"id\":\"m\",\"length\":0.07,\"outerRadius\":0.0095,\"thickness\":0.0005,\"motorMount\":true,"
+                    + "\"position\":{\"method\":\"bottom\",\"offset\":0}}]}]}]}";
+            int r = api.OpenRocketEngine.buildRocket(json);
+            api.OpenRocketEngine.setMotorById(r, "m", "C", 0.018, 0.07,
+                    new double[] { 0, 0.05, 0.2, 0.5, 0.9, 1.2, 1.4, 1.5 },
+                    new double[] { 0, 9, 5, 4, 3.5, 2, 0.6, 0 },
+                    new double[] { 0.024, 0.0238, 0.0228, 0.0212, 0.0193, 0.0181, 0.0176, 0.0175 },
+                    0.035, 5);
+            boolean on = !c.equals("off");
+            api.OpenRocketEngine.setRogersModifiedBarrowman(r, on);
+            api.OpenRocketEngine.setSupersonicAero(r, on);
+            java.util.Map<String, Object> summary = asMap(api.JsonLite.parseObject(api.OpenRocketEngine.simulateJson(r,
+                    "{\"rodLength\":1.0}")).get("summary"));
+            line("mmrspill." + c,
+                    api.JsonLite.dbl(summary, "maxAltitude", Double.NaN),
+                    api.JsonLite.dbl(summary, "groundHitVelocity", Double.NaN),
+                    api.JsonLite.dbl(summary, "flightTime", Double.NaN));
         }
     }
 
