@@ -146,6 +146,12 @@ public abstract class AbstractSimulationStepper implements SimulationStepper {
 	 */
 	private static void setThrustingNozzleExitAreas(SimulationStatus status, FlightConditions conditions) {
 		Map<ComponentAssembly, Double> areasByAssembly = new HashMap<>();
+		// PATCH(astrarrocketjs): see patches/LEDGER.md, "The nozzle terms fade at the end of the burn". A motor with
+		// a throat (the facade sets one only for the MMRocket model) credits its exit to the base drag times its
+		// relief's factor r and to the pressure thrust times f; both are exactly 1 until the end of its burn.
+		Map<ComponentAssembly, Double> thrustAreasByAssembly = null;
+		AtmosphericConditions atmosphere = conditions.getAtmosphericConditions();
+		double ambient = atmosphere == null ? Double.NaN : atmosphere.getPressure();
 		for (MotorClusterState motorState : status.getActiveMotors()) {
 			double nozzleExitDiameter = motorState.getNozzleExitDiameter();
 			if (!motorState.isThrusting() || nozzleExitDiameter <= 0) {
@@ -155,9 +161,48 @@ public abstract class AbstractSimulationStepper implements SimulationStepper {
 			double nozzleExitRadius = nozzleExitDiameter / 2;
 			double area = motorState.getMotorCount() * Math.PI * MathUtil.pow2(nozzleExitRadius);
 			ComponentAssembly assembly = motorState.getMount().getAssembly();
+			double thrustArea = area;
+			NozzleTailoff tailoff = tailoff(motorState.getConfig());
+			if (tailoff != null && !Double.isNaN(ambient)) {
+				double copyThrust = motorState.getThrust(status.getSimulationTime()) / motorState.getMotorCount();
+				double f = tailoff.fade(copyThrust, ambient);
+				double r = tailoff.lastRelief;
+				if (f != 1.0) {
+					thrustArea = area * f;
+				}
+				if (r != 1.0) {
+					area *= r;
+				}
+				if ((f != 1.0 || r != 1.0) && thrustAreasByAssembly == null) {
+					thrustAreasByAssembly = new HashMap<>(areasByAssembly);
+				}
+			}
 			areasByAssembly.merge(assembly, area, Double::sum);
+			if (thrustAreasByAssembly != null) {
+				thrustAreasByAssembly.merge(assembly, thrustArea, Double::sum);
+			}
 		}
 		conditions.setThrustingNozzleExitAreas(areasByAssembly);
+		conditions.setPressureThrustNozzleExitAreas(thrustAreasByAssembly);
+	}
+
+	/**
+	 * PATCH(astrarrocketjs): the motor's tail-off, or null when it carries no throat. Kept with its throat and exit,
+	 * so its constants are worked out once and not again at every step.
+	 */
+	private static NozzleTailoff tailoff(info.openrocket.core.motor.MotorConfiguration config) {
+		double throat = config.getNozzleThroatDiameter();
+		double exit = config.getNozzleExitDiameter();
+		if (!(throat > 0) || !(exit > 0)) {
+			return null;
+		}
+		Object cached = config.getNozzleTailoffCache();
+		NozzleTailoff held = cached instanceof NozzleTailoff ? (NozzleTailoff) cached : null;
+		if (held == null || held.throat != throat || held.exit != exit) {
+			held = new NozzleTailoff(throat, exit);
+			config.setNozzleTailoffCache(held);
+		}
+		return held;
 	}
 
 	/**

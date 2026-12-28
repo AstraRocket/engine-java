@@ -45,6 +45,7 @@ import info.openrocket.core.rocketcomponent.MassObject;
 import info.openrocket.core.rocketcomponent.MotorMount;
 import info.openrocket.core.rocketcomponent.NoseCone;
 import info.openrocket.core.rocketcomponent.Parachute;
+import info.openrocket.core.rocketcomponent.RecoveryDevice;
 import info.openrocket.core.rocketcomponent.ShockCord;
 import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.RocketComponent;
@@ -277,7 +278,44 @@ public final class OpenRocketEngine {
             ComponentFactory.settleFlippedShoulders(rootNode, ctx.ids);
             ComponentFactory.settleFinTabs(rootNode, ctx.ids);
         }
+        collectSpillHoles(topLevel, ctx);
         return register(ctx);
+    }
+
+    /** mmrocket-sim's spill holes, by parachute: a non-finite or non-positive one is no hole, as its engineTree reads it. */
+    private static void collectSpillHoles(List<?> nodes, RocketCtx ctx) {
+        for (Object o : nodes) {
+            if (!(o instanceof Map)) {
+                continue;
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> node = (Map<String, Object>) o;
+            RocketComponent c = ctx.ids.get(JsonLite.str(node, "id", ""));
+            double hole = JsonLite.dbl(node, "spillHoleDiameter", 0.0);
+            if (c instanceof Parachute && isFinite(hole) && hole > 0) {
+                ctx.spillHole.put((Parachute) c, hole);
+            }
+            Object kids = node.get("children");
+            if (kids instanceof List) {
+                collectSpillHoles((List<?>) kids, ctx);
+            }
+        }
+    }
+
+    /**
+     * mmrocket-sim's vented canopy (its tree/canopyVent.ts flownCanopyVent): the share of a parachute's Cd that flies,
+     * 1 - (h/D)^2 with the hole capped at 0.95 D; none for a canopy with no positive diameter (its divide guard).
+     */
+    private static Map<RecoveryDevice, Double> spillHoleShares(RocketCtx ctx) {
+        Map<RecoveryDevice, Double> shares = new HashMap<>();
+        for (Map.Entry<Parachute, Double> e : ctx.spillHole.entrySet()) {
+            double d = e.getKey().getDiameter();
+            if (d > 0) {
+                double hole = Math.min(e.getValue(), 0.95 * d);
+                shares.put(e.getKey(), 1.0 - (hole / d) * (hole / d));
+            }
+        }
+        return shares;
     }
 
     static void applySeparationConfig(AxialStage stage, Map<String, Object> stageNode,
@@ -477,6 +515,7 @@ public final class OpenRocketEngine {
                 .setDigest("api-" + designation)
                 .build();
 
+        ctx.nozzleThroat.remove(mount);
         MotorConfiguration mc = new MotorConfiguration(mount, ctx.fcid);
         mc.setMotor(motor);
         mc.setEjectionDelay(ejectionDelay);
@@ -537,6 +576,33 @@ public final class OpenRocketEngine {
             return;
         }
         mc.setNozzleExitDiameter(Math.min(nozzleExitDiameter, mc.getMotor().getDiameter()));
+    }
+
+    /**
+     * Call after setMotorById: the motor's published nozzle throat, meters, which mmrocket-sim's tail-off reads. On
+     * the MMRocket model a burning motor with a throat fades its pressure thrust and its base-drag relief to zero by
+     * the end of its burn, where they otherwise stop in one step; the Classic model never reads it. 0 leaves the motor
+     * without one. setMotorById starts each motor without one.
+     */
+    @JSExport
+    public static void setMotorThroatById(int rocketHandle, String componentId, double nozzleThroatDiameter) {
+        RocketCtx ctx = get(rocketHandle, RocketCtx.class, "a rocket");
+        RocketComponent comp = ctx.ids.get(componentId);
+        if (!(comp instanceof MotorMount)) {
+            throw new IllegalArgumentException(
+                    "Component id '" + componentId + "' is not a motor mount");
+        }
+        MotorConfiguration mc = ((MotorMount) comp).getMotorConfig(ctx.fcid);
+        if (mc == null || mc.getMotor() == null) {
+            throw new IllegalArgumentException(
+                    "No motor loaded on mount '" + componentId + "'; call setMotorById first");
+        }
+        nonNegativeArg("setMotorThroatById nozzleThroatDiameter", nozzleThroatDiameter);
+        if (nozzleThroatDiameter > 0) {
+            ctx.nozzleThroat.put((MotorMount) comp, nozzleThroatDiameter);
+        } else {
+            ctx.nozzleThroat.remove(comp);
+        }
     }
 
     static IgnitionEvent ignitionEventOf(String name) {
@@ -601,10 +667,25 @@ public final class OpenRocketEngine {
         return drag;
     }
 
-    /** With Kbf or the supersonic model on, a motor lit after launch steps on its thrust curve's points. */
+    /**
+     * With Kbf or the supersonic model on, a motor lit after launch steps on its thrust curve's points, and a motor
+     * with a throat (setMotorThroatById) fades its nozzle terms at the end of its burn.
+     */
     private static BasicEventSimulationEngine simulationEngine(RocketCtx ctx) {
         BasicEventSimulationEngine engine = new BasicEventSimulationEngine();
-        engine.setCurvePointsFromIgnition(ctx.rogersKbf || ctx.supersonicAero);
+        boolean mmrocket = ctx.rogersKbf || ctx.supersonicAero;
+        engine.setCurvePointsFromIgnition(mmrocket);
+        // The spill hole is mmrocket-sim's alone: desktop has none, so the Classic model flies the whole canopy.
+        if (mmrocket && !ctx.spillHole.isEmpty()) {
+            engine.setRecoveryCdShares(spillHoleShares(ctx));
+        }
+        // The tail-off is mmrocket-sim's alone: the Classic model flies no throat, so its nozzle terms stay upstream's.
+        for (Map.Entry<MotorMount, Double> e : ctx.nozzleThroat.entrySet()) {
+            MotorConfiguration mc = e.getKey().getMotorConfig(ctx.fcid);
+            if (mc != null) {
+                mc.setNozzleThroatDiameter(mmrocket ? e.getValue() : Double.NaN);
+            }
+        }
         return engine;
     }
 
@@ -1694,6 +1775,10 @@ public final class OpenRocketEngine {
         final Map<String, RocketComponent> ids = new HashMap<>();
         /** Meters, per stage; handed to the stage's motor in applyMotor. */
         final Map<AxialStage, Double> nozzleDia = new HashMap<>();
+        /** Meters, per mount: each motor's published nozzle throat, flown only on the MMRocket model. */
+        final Map<MotorMount, Double> nozzleThroat = new HashMap<>();
+        /** Meters, per parachute: mmrocket-sim's spill hole, flown only on the MMRocket model. */
+        final Map<Parachute, Double> spillHole = new HashMap<>();
         boolean rogersKbf = false;
         boolean supersonicAero = false;
         boolean stubbyNoseFloor = false;

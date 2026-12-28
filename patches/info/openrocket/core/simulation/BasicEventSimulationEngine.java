@@ -69,6 +69,16 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 	public void setCurvePointsFromIgnition(boolean enabled) {
 		this.curvePointsFromIgnition = enabled;
 	}
+
+	// PATCH(astrarrocketjs): set for the MMRocket model. The share of each recovery
+	// device's Cd that flies under canopy (mmrocket-sim's spill hole); a device not
+	// in the map, or a null map, flies its whole Cd as upstream does.
+	private java.util.Map<RecoveryDevice, Double> recoveryCdShares = null;
+
+	public void setRecoveryCdShares(java.util.Map<RecoveryDevice, Double> shares) {
+		this.recoveryCdShares = shares;
+		((BasicLandingStepper) landingStepper).setRecoveryCdShares(shares);
+	}
 	
 	@Override
 	public void simulate(SimulationConditions simulationConditions) throws SimulationException {
@@ -944,6 +954,7 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 			conds.getSimulationListenerList().add(OptimumCoastListener.INSTANCE);
 			BasicEventSimulationEngine coastEngine = new BasicEventSimulationEngine();
 			coastEngine.setCurvePointsFromIgnition(curvePointsFromIgnition);
+			coastEngine.setRecoveryCdShares(recoveryCdShares);
 		
 			coastEngine.simulate(conds);
 			return coastEngine.getFlightData();

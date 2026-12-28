@@ -219,7 +219,8 @@ public abstract class AbstractRKSimulationStepper extends AbstractSimulationStep
 		 * This altitude correction is applied here.
 		 */
 		if (thrust > 0)  {
-			double area = store.flightConditions.getThrustingNozzleExitArea();
+			// PATCH(astrarrocketjs): see patches/LEDGER.md, "The nozzle terms fade at the end of the burn".
+			double area = store.flightConditions.getPressureThrustNozzleExitArea();
 			if (area > 0) {
 				// Correct motor thrust for air pressure
 				store.thrustCorrection = area * (store.flightConditions.getAtmosphericConditions().STANDARD_PRESSURE -
