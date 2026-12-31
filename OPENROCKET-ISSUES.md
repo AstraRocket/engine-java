@@ -32,6 +32,7 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 | [OR-14](#or-14-rocksim-import-moves-a-launch-lugs-outer-diameter) | RockSim import moves a launch lug's outer diameter | Lug size, mass and drag | Not in the engine | Not in the engine | Yes | No | No |
 | [OR-15](#or-15-merged-into-or-3) | Merged into OR-3 | | | | | | |
 | [OR-16](#or-16-a-sign-right-after-a-comma-breaks-an-expression) | A sign right after a comma breaks an expression | Expression fails | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
+| [OR-17](#or-17-pitch-and-yaw-rate-are-zeroed-when-the-sideways-airflow-is-under-1-mms) | Pitch and yaw rate are zeroed when the sideways airflow is under 1 mm/s | No damping in those steps; false zeros and sign flips in the recorded rates | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
 
 **Submitted** is "No" where our records show nothing sent to OpenRocket. Check their issue tracker for an existing report before sending one. Credit mmrocket-sim on the entries it found.
 
@@ -126,6 +127,17 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 - **Patch to OpenRocket:** Yes. Small. One added condition on an existing check.
 - **If OpenRocket fixes it:** the simulator's `jvmSemantics.kernel.test.ts` uses this design to get a NaN error, and will need another one.
 - **Record:** this entry. Found 2026-12-15, while replacing the design OR-11 fixed in that test.
+
+### OR-17: Pitch and yaw rate are zeroed when the sideways airflow is under 1 mm/s
+
+- **Where:** `simulation/AbstractSimulationStepper.java`, `calculateFlightConditions` (`if (len < 0.001)`), and `storeData`, which records the same numbers.
+- **Problem:** OpenRocket turns the body's rotation into the plane of the airflow and hands the result to the aerodynamics as the pitch and yaw rate. When the airflow across the body is under 1 mm/s that plane is not defined, and it sets both rates to 0 instead, though the rocket may be turning. Two things follow. The pitch and yaw damping, which is worked out from those rates, is nothing in such a step, so a real rotation goes undamped. And the recorded Pitch rate and Yaw rate series carry the same numbers: 0 while the rocket turns, and lines that jump between plus and minus whenever the sideways airflow reverses, because the plane turns over with it.
+- **Affects:** every flight in the steps where the rocket points almost exactly into the airflow: a vertical launch in calm air, and each instant a swing passes through zero. The recorded series are affected in every flight that swings.
+- **Measured:** by mmrocket-sim, in the recording only: rotation of up to 0.17 rad/s recorded as 0 in its test files, and with the rod leaned 5 degrees across and no wind, a pitch peak of 0.959 rad/s that is really yaw (0.023 pitch, 0.959 yaw about the rocket's own axes). The effect of the missing damping on a flight has not been measured.
+- **Fix:** damp with the body's real rates in every step, and record the rates about the rocket's own axes. mmrocket-sim v0.278 (its RATE-FLIP-1) did the second half only: it records the body-axis rates and still flies the zeroed ones.
+- **Ours:** same as OpenRocket in both engines and on both models (astra: `kernel/src/sim/flight/dynamics.rs`). mmrocket-sim's recording change was not taken (extract/MMROCKET-SIM, 2026-12-29).
+- **Patch to OpenRocket:** Yes. mmrocket-sim notes that OpenRocket pull 3119 takes the turn out of the flight conditions; it is not in our pin, so check it before sending anything.
+- **Record:** logged as a physics bug 2026-12-29, from the review of mmrocket-sim v0.286. The recording fault was found by mmrocket-sim.
 
 ### OR-15: Merged into OR-3
 

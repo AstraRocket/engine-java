@@ -22,7 +22,7 @@ expressions). It parses custom expressions.
 Some extracted sources carry **opt-in supersonic-aerodynamics extensions that are NOT part of
 OpenRocket**: the supersonic-aero model (`supersonicAero`), the Rogers-Kbf body-fin carryover
 (`rogersKbf`), the stubby-nose subsonic pressure-drag floor (`stubbyNoseFloor`), the RASAero fin
-cross-sections (`airfoilSection`), the nozzle tail-off (`NozzleTailoff`), the parachute spill hole, and the
+cross-sections (`airfoilSection`), the nozzle tail-off (`NozzleTailoff`), the parachute spill hole, the tumbling rule, and the
 wind-tunnel validation harness (`validation/`).
 
 These are the **original work of the mmrocket-sim project**

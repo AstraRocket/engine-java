@@ -57,6 +57,7 @@ public final class ParityMain {
         mmrocketCurvePointScenarios();
         mmrocketTailoffScenarios();
         mmrocketSpillHoleScenarios();
+        mmrocketTumbleScenarios();
         groupingScenarios();
     }
 
@@ -742,6 +743,42 @@ public final class ParityMain {
             java.util.Map<String, Object> summary = asMap(api.JsonLite.parseObject(api.OpenRocketEngine.simulateJson(r,
                     "{\"rodLength\":1.0}")).get("summary"));
             line("mmrspill." + c,
+                    api.JsonLite.dbl(summary, "maxAltitude", Double.NaN),
+                    api.JsonLite.dbl(summary, "groundHitVelocity", Double.NaN),
+                    api.JsonLite.dbl(summary, "flightTime", Double.NaN));
+        }
+    }
+
+    /**
+     * A nose-heavy rocket whose chute never opens, in calm air, flown with the flags off and on. Off, the tumble
+     * detector hands it to the tumble descent, as upstream does; on, its CP stays behind its CG even broadside
+     * (mmrocket-sim's TUMBLE-GATE-1), so it keeps flying nose first and lands several times faster.
+     * The lines are `flight.` lines: both are whole flights to the ground, which get the flight band across targets.
+     */
+    private static void mmrocketTumbleScenarios() {
+        String[] cases = { "off", "on" };
+        for (String c : cases) {
+            String json = "{\"components\":[{\"type\":\"stage\",\"id\":\"s\",\"children\":["
+                    + "{\"type\":\"nosecone\",\"length\":0.2,\"aftRadius\":0.025,\"thickness\":0.002},"
+                    + "{\"type\":\"bodytube\",\"length\":0.8,\"outerRadius\":0.025,\"thickness\":0.001,\"children\":["
+                    + "{\"type\":\"masscomponent\",\"mass\":0.4,\"length\":0.05,\"radius\":0.02,"
+                    + "\"position\":{\"method\":\"top\",\"offset\":0}},"
+                    + "{\"type\":\"trapezoidfinset\",\"finCount\":3,\"rootChord\":0.1,\"tipChord\":0.05,\"sweep\":0.04,\"height\":0.07,\"thickness\":0.003},"
+                    + "{\"type\":\"parachute\",\"id\":\"p\",\"diameter\":0.6,\"cd\":0.8,\"deployEvent\":\"never\"},"
+                    + "{\"type\":\"innertube\",\"id\":\"m\",\"length\":0.2,\"outerRadius\":0.0195,\"thickness\":0.001,\"motorMount\":true,"
+                    + "\"position\":{\"method\":\"bottom\",\"offset\":0}}]}]}]}";
+            int r = api.OpenRocketEngine.buildRocket(json);
+            api.OpenRocketEngine.setMotorById(r, "m", "K", 0.038, 0.2,
+                    new double[] { 0, 0.1, 1.0, 1.1 },
+                    new double[] { 0, 300, 200, 0 },
+                    new double[] { 0.3, 0.29, 0.2, 0.19 },
+                    0.1, 5);
+            boolean on = c.equals("on");
+            api.OpenRocketEngine.setRogersModifiedBarrowman(r, on);
+            api.OpenRocketEngine.setSupersonicAero(r, on);
+            java.util.Map<String, Object> summary = asMap(api.JsonLite.parseObject(api.OpenRocketEngine.simulateJson(r,
+                    "{\"rodLength\":1.0,\"windAverage\":0,\"windStdDeviation\":0}")).get("summary"));
+            line("flight.mmrtumble." + c,
                     api.JsonLite.dbl(summary, "maxAltitude", Double.NaN),
                     api.JsonLite.dbl(summary, "groundHitVelocity", Double.NaN),
                     api.JsonLite.dbl(summary, "flightTime", Double.NaN));
