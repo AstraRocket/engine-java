@@ -955,7 +955,8 @@
 # (FR3-12-60 at 60 in for 48 in; LOC LP-14 and LP-14-2022 at 15 in for
 # 14 in) and 12 masses by more than 1% (IFC-096-S at 425.5 g for 46.2 g,
 # Rocketman TC-24 at 23 g for 15 g). FR3-12-60, IFC-096-S and TC-24 look
-# like errors in OpenRocket's own files, to raise upstream.
+# like errors in OpenRocket's own files, to raise upstream (OR-18 in
+# OPENROCKET-ISSUES.md).
 #
 # NOT APPLICABLE: the Yaw rate chart, their saved flights' Changed mark
 # (revisionTumble.ts), the motor data refresh, notes and the user guide,

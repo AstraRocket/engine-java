@@ -4,7 +4,7 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 
 **Last checked:** `cad702ea3` (2026-12-31): no file an entry names changed since `e91a3a29f` (2026-12-04), where the source of every entry was read. Numbers marked "measured" come from the record each entry names, not from a new run.
 
-**What belongs here:** a fault in OpenRocket's own code. These go elsewhere:
+**What belongs here:** a fault in OpenRocket's own code, or in the parts files it ships. These go elsewhere:
 
 - why and how we patch a file: [patches/LEDGER.md](patches/LEDGER.md)
 - ways `astra` differs from OpenRocket by design: `DIVERGENCE.md` in engine-astra
@@ -33,6 +33,7 @@ Faults we have found in stock OpenRocket, whether its `unstable` branch has fixe
 | [OR-15](#or-15-merged-into-or-3) | Merged into OR-3 | | | | | | |
 | [OR-16](#or-16-a-sign-right-after-a-comma-breaks-an-expression) | A sign right after a comma breaks an expression | Expression fails | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
 | [OR-17](#or-17-pitch-and-yaw-rate-are-zeroed-when-the-sideways-airflow-is-under-1-mms) | Pitch and yaw rate are zeroed when the sideways airflow is under 1 mm/s | No damping in those steps; false zeros and sign flips in the recorded rates | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
+| [OR-18](#or-18-three-parachutes-in-the-parts-files-carry-a-wrong-diameter-or-mass) | Three parachutes in the parts files carry a wrong diameter or mass | Descent rate, part mass | Same as OpenRocket | Same as OpenRocket | Yes | No | No |
 
 **Submitted** is "No" where our records show nothing sent to OpenRocket. Check their issue tracker for an existing report before sending one. Credit mmrocket-sim on the entries it found.
 
@@ -224,6 +225,23 @@ An off-center motor cluster in an off-axis pod losing roll inertia is now part o
 - **Patch to OpenRocket:** Yes. Small. It touches the same lines of `LaunchLugHandler.java` as OR-10.
 - **If OpenRocket fixes it:** the host's `readLaunchLug` follows, taking OD and ID from the file.
 - **Record:** this entry. Found 2026-12-17, while fixing OR-10.
+
+## Parts files
+
+### OR-18: Three parachutes in the parts files carry a wrong diameter or mass
+
+- **Where:** `core/src/main/resources/datafiles/components/internal/`: `Front_Range_Rocket_Recovery.orc` (FR3-12-60), `Fruity_Chutes_Enhanced.orc` (IFC-096-S) and `Rocketman.orc` (TC-24).
+- **Problem:** three entries disagree with their own part number, description or neighbors:
+  - **FR3-12-60:** the diameter is 48 in, the same as FR3-12-48. The part number says 60 in, and the line length is 90 in, 1.5 times 60 as FR3-12-48's 72 in is 1.5 times 48.
+  - **IFC-096-S:** the mass is 0.046209723 kg. Its description says 16.3 oz, which is 0.462 kg, so the decimal point is one place off. IFC-084-S is 0.380 kg and IFC-120-S is 0.624 kg.
+  - **TC-24:** the mass (15 g), and the mass and packed volume in the description, are the same as TC-18's, so the row looks copied. TC-15 is 10 g, TC-18 is 15 g and TC-30 is 34 g.
+- **Affects:** anyone who picks one of these three from the parts list. The FR3-12-60 flies as a 48 in canopy, with 64% of the area of a 60 in one, so the predicted descent is about 25% faster than the real one. The IFC-096-S weighs a tenth of what it should, about 416 g missing from the rocket. The TC-24 is a few grams light.
+- **Fix:** FR3-12-60 to a diameter of 60 in; IFC-096-S to 0.46209723 kg; TC-24 to its maker's mass and packed volume. mmrocket-sim has IFC-096-S at 425.5 g and TC-24 at 23 g; check the makers' own figures before sending.
+- **Not counted:** the other differences from mmrocket-sim's catalog. Of 407 parachutes both hold, his differ on 107 Cd values, 3 diameters and 12 masses, mostly his own re-ratings, which are not faults in OpenRocket's files.
+- **Ours:** kept as OpenRocket ships them. The host's parachute catalog is desktop's parts database (decided 2026-12-29).
+- **Patch to OpenRocket:** Yes. Small. Three edited values, and the two descriptions that repeat them.
+- **If OpenRocket fixes it:** the host's catalog follows.
+- **Record:** [extract/MMROCKET-SIM](extract/MMROCKET-SIM), review of mmrocket-sim v0.286, 2026-12-29. Found by mmrocket-sim. The three files were read at `cad702ea3`, 2026-12-31.
 
 ## Fixed in OpenRocket
 
