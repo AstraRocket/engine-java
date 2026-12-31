@@ -2124,3 +2124,31 @@ against the canopy's diameter at flight time. The classic model never gets them 
 Results: the parity run has three new lines (`mmrspill.*`), a 60 mm hole in a 0.30 m canopy of Cd 0.8. On the MMRocket
 flags the hole takes the landing speed from 3.678 m/s to 3.754 m/s, the ratio `1/sqrt(0.96)` the share gives; the
 `off` line flies the hole with the flags off and lands at the speed of the unvented chute. No other parity value moved.
+
+## On the MMRocket model a rocket that turns nose first even broadside does not tumble - 2026-12-29
+
+From mmrocket-sim v0.284 (their TUMBLE-GATE-1, in `BasicEventSimulationEngine`). Desktop's tumble detector asks one
+thing: did a high angle of attack last? In still air every rocket has that just after apogee, so a nose-heavy rocket
+whose recovery never opens is handed to the slow tumble descent in calm air and comes down nose first in a little
+wind. The slow figure is the unsafe one. Theirs applies the rule to every model; here it is on the MMRocket flags
+only, because the classic model follows desktop, which still tumbles such a rocket.
+
+- `info/openrocket/core/simulation/BasicEventSimulationEngine.java` `b70c3b51b39e`: 37 to 100 lines. WHY: when the
+  detector says tumbling and the flag is set, `staysNoseFirst` asks the flight's own aerodynamic model for the CP at
+  1e-4 rad and at 90 degrees, in eight roll planes over half a turn, at the row's Mach number and at least 0.05 for
+  the broadside one. With the CP behind the recorded CG at both angles in every plane (for a separated stage by half a
+  reference length at 90 degrees) and thrust at or under 0.01 N, no TUMBLE event is added and the 6DOF flight goes on.
+  A missing number, a branch on which nothing makes lift, or a burning motor leaves the detector's verdict as it was.
+  The detector, its filter and its 60 degrees are untouched. The engine hands the flag to the coast engine it starts.
+
+The facade sets the flag only when the Rogers Kbf or supersonic flag is on, so the classic model never gets it and
+stays bit-identical.
+
+Results: the parity run has two new lines (`flight.mmrtumble.*`), a nose-heavy rocket whose chute never opens, in
+calm air: with the flags off it tumbles and lands at 18.36 m/s after 69.1 s, with them on it stays nose first and
+lands at 83.00 m/s after 30.5 s. They are `flight.` lines because both are whole flights to the ground: across
+targets the JS build differs from the JVM by 2.4e-7 of the apogee, inside the flight band. Two recorded lines moved,
+`mmrspill.on.nohole` and `mmrspill.on`: that rocket no longer tumbles between apogee and its chute, so it lands 7 ms
+sooner (45.664 s to 45.656 s and 44.871 s to 44.863 s) at a landing speed equal to 9 digits and the same apogee. No
+line flown with the flags off moved. engine-astra took the same rule and its new Java golden `recovery/tumble-gate`
+flies this build's answer.

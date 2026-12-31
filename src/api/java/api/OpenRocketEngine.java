@@ -668,13 +668,16 @@ public final class OpenRocketEngine {
     }
 
     /**
-     * With Kbf or the supersonic model on, a motor lit after launch steps on its thrust curve's points, and a motor
-     * with a throat (setMotorThroatById) fades its nozzle terms at the end of its burn.
+     * With Kbf or the supersonic model on, a motor lit after launch steps on its thrust curve's points, a motor
+     * with a throat (setMotorThroatById) fades its nozzle terms at the end of its burn, and an airframe that turns nose
+     * first even broadside is not handed to the tumble descent.
      */
     private static BasicEventSimulationEngine simulationEngine(RocketCtx ctx) {
         BasicEventSimulationEngine engine = new BasicEventSimulationEngine();
         boolean mmrocket = ctx.rogersKbf || ctx.supersonicAero;
         engine.setCurvePointsFromIgnition(mmrocket);
+        // The tumbling rule is mmrocket-sim's alone: desktop has none, so on the Classic model the detector decides.
+        engine.setTumbleGate(mmrocket);
         // The spill hole is mmrocket-sim's alone: desktop has none, so the Classic model flies the whole canopy.
         if (mmrocket && !ctx.spillHole.isEmpty()) {
             engine.setRecoveryCdShares(spillHoleShares(ctx));

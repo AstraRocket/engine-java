@@ -79,6 +79,62 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 		this.recoveryCdShares = shares;
 		((BasicLandingStepper) landingStepper).setRecoveryCdShares(shares);
 	}
+
+	// PATCH(astrarrocketjs): set for the MMRocket model (mmrocket-sim's TUMBLE-GATE-1). Set, the tumble
+	// detector's verdict is set aside for an airframe that staysNoseFirst() while no motor thrusts.
+	// Off is upstream: the detector alone decides.
+	private boolean tumbleGate = false;
+
+	public void setTumbleGate(boolean enabled) {
+		this.tumbleGate = enabled;
+	}
+
+	// The two angles of attack at which staysNoseFirst() asks for the CP, the lowest Mach number it
+	// asks at broadside, how far behind the CG the broadside CP of a separated stage must lie (in
+	// reference lengths), and the roll planes.
+	private static final double GATE_SMALL_AOA = 1e-4;
+	private static final double GATE_BROADSIDE_AOA = Math.PI / 2;
+	private static final double GATE_MIN_MACH = 0.05;
+	private static final double GATE_STAGE_BROADSIDE_ARM = 0.5;
+	private static final int GATE_ROLL_PLANES = 8;
+
+	/**
+	 * PATCH(astrarrocketjs): true for an airframe that the air turns nose first nearly head-on and
+	 * broadside: its CP is behind its CG at a small angle of attack and at 90 deg, whichever side
+	 * faces the wind. Such a branch does not settle into a tumble; it comes down nose first. The CP
+	 * at 90 deg is an estimate, so a separated stage, mostly without a nose, must pass by half a
+	 * caliber. False whenever a number is missing, so the detector's verdict then stands. Mass and
+	 * Mach are the recorded row's, the CP is worked out for the present configuration.
+	 */
+	private boolean staysNoseFirst(FlightDataBranch branch) {
+		return cpBehindCG(branch, GATE_SMALL_AOA, 0, 0)
+				&& cpBehindCG(branch, GATE_BROADSIDE_AOA, GATE_MIN_MACH,
+						currentStatus.isSeparatedStage() ? GATE_STAGE_BROADSIDE_ARM : 0);
+	}
+
+	/** SymmetricComponentCalc scales body lift down below Mach 0.05 past 45 deg, hence minMach. */
+	private boolean cpBehindCG(FlightDataBranch branch, double aoa, double minMach, double minArm) {
+		final double mach = branch.getLast(FlightDataType.TYPE_MACH_NUMBER);
+		final double cg = branch.getLast(FlightDataType.TYPE_CG_LOCATION);
+		if (!(mach > 0) || Double.isNaN(cg))
+			return false;
+		final FlightConfiguration configuration = currentStatus.getConfiguration();
+		final FlightConditions conditions = new FlightConditions(configuration);
+		conditions.setMach(Math.max(mach, minMach));
+		conditions.setAOA(aoa);
+		final double least = cg + minArm * conditions.getRefLength();
+		// One or two fins, or one or two finned pods, move the CP with the side that faces the
+		// wind. Lift repeats after half a turn.
+		for (int i = 0; i < GATE_ROLL_PLANES; i++) {
+			conditions.setTheta(i * Math.PI / GATE_ROLL_PLANES);
+			// A WarningSet of its own: this is a question about the shape, not a moment of the flight.
+			final CoordinateIF cp = currentStatus.getSimulationConditions().getAerodynamicCalculator()
+					.getCP(configuration, conditions, new WarningSet());
+			if (!(cp.getWeight() > 0) || !(cp.getX() > least))
+				return false;
+		}
+		return true;
+	}
 	
 	@Override
 	public void simulate(SimulationConditions simulationConditions) throws SimulationException {
@@ -374,7 +430,11 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 							branch.getLast(FlightDataType.TYPE_AIR_DENSITY),
 							branch.getLast(FlightDataType.TYPE_NATURAL_FREQUENCY));
 
-					if (tumbling) {
+					// PATCH(astrarrocketjs): with the tumble gate set, an airframe that stays nose first is
+					// not handed to the tumble descent while no motor thrusts. Under thrust the detector's
+					// verdict always stands. The thrust is asked last.
+					if (tumbling && !(tumbleGate && staysNoseFirst(branch)
+							&& ((AbstractRKSimulationStepper) flightStepper).calculateThrust(currentStatus) <= UNDER_THRUST_CONDITION)) {
 						currentStatus.addEvent(new FlightEvent(FlightEvent.Type.TUMBLE, currentStatus.getSimulationTime()));
 					} else if (aoa > stallAngle
 						&& !currentStatus.isSeparatedStage()
@@ -954,6 +1014,7 @@ public class BasicEventSimulationEngine implements SimulationEngine {
 			conds.getSimulationListenerList().add(OptimumCoastListener.INSTANCE);
 			BasicEventSimulationEngine coastEngine = new BasicEventSimulationEngine();
 			coastEngine.setCurvePointsFromIgnition(curvePointsFromIgnition);
+			coastEngine.setTumbleGate(tumbleGate);
 			coastEngine.setRecoveryCdShares(recoveryCdShares);
 		
 			coastEngine.simulate(conds);

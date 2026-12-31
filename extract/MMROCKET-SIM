@@ -916,7 +916,51 @@
 # are in ork/importLimits.ts), export file names, flights kept current after a
 # save, the typed nozzle exit kept per configuration, notes and the user
 # guide, all their own features.
+#
+# 2026-12-29: reviewed 9890ecf4 through d39de4e9 (v0.276 to v0.286,
+# 2026-12-28 to 2026-12-29), 71 commits, 181 files, by git diff. Six commits
+# and three kernel patches under engine-java.
+#
+# TAKEN, MMROCKET MODEL ONLY: v0.284's tumbling rule (TUMBLE-GATE-1). When
+# the detector says tumbling, a rocket whose CP stays behind its CG at 1e-4
+# rad and broadside, in eight roll planes, with no thrust, gets no TUMBLE
+# event and keeps flying. Theirs applies it to every model; ours sets it on
+# the Rogers Kbf or supersonic flag only, because the classic model follows
+# desktop, which still tumbles such a rocket. LEDGER 2026-12-29, "On the
+# MMRocket model a rocket that turns nose first even broadside does not
+# tumble".
+#
+# ALREADY OURS: v0.278's rail button at the very front (BUTTON-FRONT-1). Our
+# pinned OpenRocket is the merge of pull 3531, whose RailButtonCalc guards
+# the same place.
+#
+# SKIPPED: v0.278's pitch and yaw rate recorded about the rocket's own axes
+# (RATE-FLIP-1). It changes two recorded series on every model, the classic
+# one too, where desktop's recording stands.
+#
+# NOZZLES: no exit moved; only the table's catalog date.
+#
+# TAKEN IN THE SIMULATOR: a stage nozzle exit of 0 in an .ork file flies the
+# stage with no nozzle on the MMRocket model (the stage's nozzleOff); a
+# flight cut off while still climbing shows its last height as "Highest
+# recorded", not as the apogee; max q-alpha, the resonance figures and the
+# boost margins cover a second climb after the first apogee.
+#
+# NOT CHANGED IN THE SIMULATOR (decided 2026-12-29): v0.285's parachute
+# catalog corrections. Our catalog is desktop OpenRocket's parts database
+# and stays as desktop ships it. Of 407 parachutes both catalogs hold, his
+# differ on 107 Cd values (88 from v0.285: 19 b2 Rocketry SkyAngle and 69
+# Rocketman, re-rated to the circle of the stated size; 19 Fruity Chutes
+# CFC at 1.5 for 1.55, from an earlier merge of his), 3 diameters
+# (FR3-12-60 at 60 in for 48 in; LOC LP-14 and LP-14-2022 at 15 in for
+# 14 in) and 12 masses by more than 1% (IFC-096-S at 425.5 g for 46.2 g,
+# Rocketman TC-24 at 23 g for 15 g). FR3-12-60, IFC-096-S and TC-24 look
+# like errors in OpenRocket's own files, to raise upstream.
+#
+# NOT APPLICABLE: the Yaw rate chart, their saved flights' Changed mark
+# (revisionTumble.ts), the motor data refresh, notes and the user guide,
+# all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = 9890ecf46066de7647104be6a28a060615d73a73
-version = 0.276
-dated   = 2026-12-28
+ref     = d39de4e9a80dd57695f5f47abcb8ca95502fcd15
+version = 0.286
+dated   = 2026-12-29
