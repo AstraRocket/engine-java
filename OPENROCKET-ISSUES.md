@@ -2,7 +2,7 @@
 
 Faults we have found in stock OpenRocket, whether its `unstable` branch has fixed them, and what our engines do about each.
 
-**Last checked:** `e91a3a29f` (2026-12-04), by reading the source of every entry. Numbers marked "measured" come from the record each entry names, not from a new run.
+**Last checked:** `cad702ea3` (2026-12-31): no file an entry names changed since `e91a3a29f` (2026-12-04), where the source of every entry was read. Numbers marked "measured" come from the record each entry names, not from a new run.
 
 **What belongs here:** a fault in OpenRocket's own code. These go elsewhere:
 

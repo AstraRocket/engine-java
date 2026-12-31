@@ -2152,3 +2152,34 @@ targets the JS build differs from the JVM by 2.4e-7 of the apogee, inside the fl
 sooner (45.664 s to 45.656 s and 44.871 s to 44.863 s) at a landing speed equal to 9 digits and the same apogee. No
 line flown with the flags off moved. engine-astra took the same rule and its new Java golden `recovery/tumble-gate`
 flies this build's answer.
+
+## Repinned to upstream `cad702ea3` - 2026-12-31
+
+From `e91a3a29f` (2026-12-04) to `cad702ea3` (2026-12-31), the head of canonical `unstable` on the day. 49 commits,
+22 of them merges. Nearly all of it is the desktop application: listeners released when a design or dialog closes,
+Photo Studio, 3D input, exports that keep the existing file when cancelled or failed, and plot zoom. Nothing in
+aerodynamics, mass, simulation, motors or the atmosphere changed. Three extracted files moved, none of them patched:
+
+- **`rocketcomponent/RocketComponent.java`** (unpatched, from `a458599d6`). A component holds one decal listener,
+  attached when it joins a rocket and detached when it leaves; a clone holds none, so undo and simulation copies no
+  longer subscribe to the live images.
+- **`rocketcomponent/InsideColorComponentHandler.java`** (unpatched, from `a458599d6`). Its own listener is gone; it
+  calls the two new methods on `RocketComponent`.
+- **`util/StringUtils.java`** (unpatched, from `6fad7df09`). `escapeCSV` gained an overload that takes the field
+  separator; the one-argument form passes a comma as before.
+
+- `@upstream` `4e32d17ca9e5`. WHY: the three files above. `@manifest` is unchanged at 302 files, and no patch or the
+  upstream file under one changed: all 28 are as blessed.
+- `info/openrocket/core/document/OpenRocketDocument.java` (upstream class under a shim) `0d1d6f8aa7a7`. WHY: upstream
+  reworked how the document tracks its saved state and undo history (`019513e81`, `9001894cb`), all of it in code our
+  lean replacement does not have: the shim holds the document preferences and the custom expressions and nothing else.
+
+Three savers we do not extract changed as well. `MassComponentSaver` writes a mass component's own mass where it
+wrote the overridden one (`bab489d71`), and `OpenRocketSaver` escapes custom expression text and document material
+names (`12abf1ffa`, `b69c7d032`). The host's own `.ork` writer already did all three. No example file, Gradle file or
+parts database pin changed, so the verification file for `openrocket:build` stands.
+
+- **Golden:** no value moved; all 472 lines bit-identical on the recording platform.
+- **Parity:** JS and WASM agree with the JVM on all 472 lines.
+- **Reference:** the 4 fixtures agree with pristine upstream at this pin.
+- **Validation:** classic 29/217 and MMRocket 89/217, both at their floors.
