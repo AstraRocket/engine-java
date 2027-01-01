@@ -1230,7 +1230,7 @@ both aero scorecards are unchanged (9/135 and 61/135).
   off-axis ring's mass is. That is the trade-off, not an oversight; P5 removed
   the part of it that made one ring type disagree with another.
 - **P6, 2026-12-18: the OpenRocket PR takes the other way.** The patch prepared
-  for OpenRocket (OR-3 in `OPENROCKET-ISSUES.md`, which now includes OR-15)
+  for OpenRocket (OR-3 in `../docs/OPENROCKET-ISSUES.md`, which now includes OR-15)
   uses one rule: every mount's mass sits at the mean of its instance offsets,
   at any count, and its spread is taken about that point, for tubes and motors.
   A single off-axis tube's lateral CG therefore moves to its real offset and
