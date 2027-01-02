@@ -65,7 +65,7 @@ reconstructed.
 | --- | --- |
 | `aerodynamics/barrowman/FinSetCalc.java` | RASAero #4 (fin airfoil), #3 (Rogers Kbf), #1 Phase 1. |
 | `aerodynamics/barrowman/SymmetricComponentCalc.java` | RASAero #1 Phase 1: opt-in supersonic nose/body aero. |
-| `rocketcomponent/FinSet.java` | TWO reasons. (1) `java.awt.geom.Point2D` → `core.util.Geo2D` (no AWT under TeaVM). (2) RASAero #4: an airfoil-section API (`airfoilSection`, `airfoilLeDiamond`, `airfoilTeDiamond`, `finLeRadius`) that the `FinSetCalc` constructor reads. Re-extracting this file verbatim plus the `Geo2D` line BREAKS THE FINSETCALC COMPILE - the same failure shape the 2026-09-16 reconciliation hit with `setStubbyNoseFloor`. See `docs/rasaero/diffs/`. |
+| `rocketcomponent/FinSet.java` | THREE reasons. (1) `java.awt.geom.Point2D` → `core.util.Geo2D` (no AWT under TeaVM). (2) RASAero #4: an airfoil-section API (`airfoilSection`, `airfoilLeDiamond`, `airfoilTeDiamond`, `finLeRadius`) that the `FinSetCalc` constructor reads. Re-extracting this file verbatim plus the `Geo2D` line BREAKS THE FINSETCALC COMPILE - the same failure shape the 2026-09-16 reconciliation hit with `setStubbyNoseFloor`. See `docs/rasaero/diffs/`. (3) `PATCH(canted-root)`: a long canted root keeps a mass. See "A long canted fin root keeps a mass". |
 | `rocketcomponent/FreeformFinSet.java` | TWO reasons. (1) `java.awt.geom` (`Line2D`/`Point2D`) → `core.util.Geo2D`. (2) `setPoints` RECORDS a refused outline (`isOutlineRefused`), so the bridge can refuse the build by name instead of flying the default fin - see "A refused fin outline is no longer flown as the default fin". |
 | `rocketcomponent/ComponentAssembly.java` | `Collections.emptyList()` → `new ArrayList<>()`. |
 | `rocketcomponent/FlightConfiguration.java` | `ConcurrentLinkedQueue` → `LinkedList` (TeaVM classlib gap). Plus `motors` `HashMap` → `LinkedHashMap`: its key hashes the mount's random UUID, and a `HashMap` orders by that hash, so same-time IGNITION/BURNOUT/EJECTION_CHARGE events from mounts in one stage change order from build to build, and so does the order thrust and motor mass are summed in. Same reason as `InstanceMap`. |
@@ -1230,7 +1230,7 @@ both aero scorecards are unchanged (9/135 and 61/135).
   off-axis ring's mass is. That is the trade-off, not an oversight; P5 removed
   the part of it that made one ring type disagree with another.
 - **P6, 2026-12-18: the OpenRocket PR takes the other way.** The patch prepared
-  for OpenRocket (OR-3 in `OPENROCKET-ISSUES.md`, which now includes OR-15)
+  for OpenRocket (OR-3 in `../docs/OPENROCKET-ISSUES.md`, which now includes OR-15)
   uses one rule: every mount's mass sits at the mean of its instance offsets,
   at any count, and its spread is taken about that point, for tubes and motors.
   A single off-axis tube's lateral CG therefore moves to its real offset and
@@ -2183,3 +2183,42 @@ parts database pin changed, so the verification file for `openrocket:build` stan
 - **Parity:** JS and WASM agree with the JVM on all 472 lines.
 - **Reference:** the 4 fixtures agree with pristine upstream at this pin.
 - **Validation:** classic 29/217 and MMRocket 89/217, both at their floors.
+
+## A long canted fin root keeps a mass - 2027-01-01
+
+From mmrocket-sim v0.291 (their S4b-b1). `getFinCantYOffset` lowers the ends of a canted root to meet the round body.
+Upstream guards the back end, where the sideways offset is positive, and not the front end, where it is negative: past
+the body's radius it takes the square root of a negative number, and the mass and CG of the fin set and the rocket are
+NaN. The facade then refuses the design with "The design's mass is not a finite number".
+
+- `info/openrocket/core/rocketcomponent/FinSet.java` `5bae644b4a5e`: 79 to 83 lines. WHY: the guard also holds when
+  the square of the offset is more than the square of the radius, so the front end gets the offset of 0 the back end
+  already had. Any offset that was a number keeps it to the last bit.
+
+This applies on every model, the classic one included, on the user's decision. It is an exception to "classic follows
+OpenRocket": upstream has no answer for such a rocket, so there is none to match. It is OR-28 in the workspace's
+docs/OPENROCKET-ISSUES.md, to offer upstream.
+
+Results: four new parity lines (`canted.root`): a 200 mm root on a 50 mm tube at 14.4, 15 and -15 degrees, and a 600 mm
+root at 5. The fin sets weigh what mmrocket-sim's own engine gives them, 40.615, 42.756, 42.756 and 136.244 g. None of
+the 472 lines recorded before moved.
+
+## Ring walls are set once every part has its place - 2027-01-01
+
+Our bridge only (`api/ComponentFactory.java`, `api/OpenRocketEngine.java`); no extracted file changed. From
+mmrocket-sim v0.297 (their SETTLE-1). A coupler or engine block with no stated outer radius takes it from the part
+around it at its own station. The bridge set the wall while the tree was being built, when a part at `bottom` 0 of a
+nose cone still sits at the tip, so the wall was clamped to 0 and the part weighed nothing. `settleRingWalls` sets it
+again after the parts are placed, parents first, by place in the tree, so a node needs no id.
+
+A centering ring with a stated bore and no outer radius had another fault, in any parent: `setInnerRadius` ran before
+the ring had one, found an outer radius of 0, and fixed it at the bore. The ring now goes back to automatic, as one
+that states `outerRadiusAuto` already did.
+
+The simulator's designs state the radius and the flag together, so none of them was affected; only a tree handed to
+the engine without them was. Transition shoulders and fin tabs, which their change also covers, were right here.
+
+Results: three new parity lines (`ring.station`): a coupler, an engine block and a ring at the back of a nose cone add
+17.978, 7.995 and 13.840 g to its 84.225 g, which is what OpenRocket 24.12 gives each by mmrocket-sim's record.
+engine-astra took both changes, and its two new Java goldens (`weights/canted-root`, `weights/ring-stations`) fly this
+build's answers.

@@ -1285,7 +1285,9 @@ public abstract class FinSet extends ExternalComponent
 		final double dz = Math.abs(Math.sin(cantAngle)) * dx;
 
 		final double dy;
-		if (dz >= radius_rot) {
+		// PATCH(canted-root): upstream takes the square root below of a negative number when the FRONT of a long canted
+		// root reaches past the body, and the fin set's mass is NaN. Flat there too, as it already is at the back.
+		if (dz >= radius_rot || Math.pow(dz, 2) > Math.pow(radius_rot, 2)) {
 			dy = 0;
 		} else {
 				/*

@@ -700,7 +700,9 @@ final class ComponentFactory {
             mo.setRadialDirection(dbl(node, "radialDirection", 0));
         }
         // After the explicit radii, which turn the flag off. Leaf casts: RingComponent's setters are protected.
-        boolean autoOuter = bool(node, "outerRadiusAuto", false);
+        // A ring with no outer radius is automatic as well: setInnerRadius, with no parent yet, froze it at the bore.
+        boolean autoOuter = bool(node, "outerRadiusAuto", false)
+                || (c instanceof CenteringRing && Double.isNaN(dbl(node, "outerRadius", Double.NaN)));
         if (autoOuter) {
             if (c instanceof CenteringRing) {
                 ((CenteringRing) c).setOuterRadiusAutomatic(true);
@@ -892,6 +894,19 @@ final class ComponentFactory {
                 nose.setShoulderThickness(dbl(kid, "shoulderThickness", 0));
             }
             settleFlippedShoulders(kid, idIndex);
+        }
+    }
+
+    // Reapplied once built, parents first: until then "bottom 0" in a nose cone is its tip, and the wall clamps to 0.
+    // By place in the tree, not by id, which a node may leave out.
+    static void settleRingWalls(RocketComponent parent, Map<String, Object> node) {
+        List<Map<String, Object>> kids = JsonLite.objList(node, "children");
+        for (int i = 0; i < kids.size(); i++) {
+            RocketComponent child = parent.getChild(i);
+            if (child instanceof TubeCoupler || child instanceof EngineBlock) {
+                applyWallThickness(child, kids.get(i));
+            }
+            settleRingWalls(child, kids.get(i));
         }
     }
 
