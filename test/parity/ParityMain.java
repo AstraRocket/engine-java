@@ -59,6 +59,8 @@ public final class ParityMain {
         mmrocketSpillHoleScenarios();
         mmrocketTumbleScenarios();
         groupingScenarios();
+        cantedRootScenarios();
+        ringStationScenarios();
     }
 
     /**
@@ -74,6 +76,40 @@ public final class ParityMain {
                 api.RailSpeedProbe.firstPassage(10.0, 1.0, 2.0, 20.0, 1.5, 15.0),
                 api.RailSpeedProbe.firstPassage(10.0, 1.0, 2.0, 30.0, 3.0, 15.0),
                 api.RailSpeedProbe.firstPassage(10.0, 1.0, 2.0, 14.0, 3.0, 13.0));
+    }
+
+    /**
+     * A long canted fin root on a 50 mm tube. At 14.4 degrees its front stays over the body; at 15, and at 5 on a 600 mm
+     * root, it reaches past it, where OpenRocket's mass is NaN. PATCH(canted-root).
+     */
+    private static void cantedRootScenarios() {
+        double[][] cases = { { 0.2, 14.4 }, { 0.2, 15.0 }, { 0.2, -15.0 }, { 0.6, 5.0 } };
+        for (double[] c : cases) {
+            double root = c[0];
+            String tree = "{\"name\":\"Canted\",\"components\":[{\"type\":\"bodytube\",\"length\":" + (root + 0.1)
+                    + ",\"outerRadius\":0.025,\"thickness\":0.001,\"density\":680,\"children\":["
+                    + "{\"type\":\"freeformfinset\",\"finCount\":3,\"thickness\":0.003,\"density\":680,\"cant\":"
+                    + Math.toRadians(c[1]) + ",\"points\":[[0,0],[0.02,0.04],[" + (root - 0.02) + ",0.04],[" + root + ",0]]}]}]}";
+            lineStaticInfo("canted.root", api.OpenRocketEngine.getStaticInfo(api.OpenRocketEngine.buildRocket(tree)));
+        }
+    }
+
+    /**
+     * Rings with no outer radius at the back of a nose cone, and no ids: the wall must be set once the part is at its
+     * station. OpenRocket 24.12 weighs the three at 17.978, 7.995 and 13.840 g in an 84.225 g nose cone.
+     */
+    private static void ringStationScenarios() {
+        String[] rings = {
+                "{\"type\":\"tubecoupler\",\"length\":0.1,\"thickness\":0.001",
+                "{\"type\":\"engineblock\",\"length\":0.02,\"thickness\":0.002",
+                "{\"type\":\"centeringring\",\"length\":0.003,\"innerRadius\":0.012",
+        };
+        for (String ring : rings) {
+            String tree = "{\"name\":\"Rings\",\"components\":[{\"type\":\"nosecone\",\"shape\":\"ogive\",\"length\":0.3,"
+                    + "\"aftRadius\":0.05,\"thickness\":0.002,\"density\":680,\"children\":[" + ring
+                    + ",\"density\":680,\"position\":{\"method\":\"bottom\",\"offset\":0}}]}]}";
+            lineStaticInfo("ring.station", api.OpenRocketEngine.getStaticInfo(api.OpenRocketEngine.buildRocket(tree)));
+        }
     }
 
     private static void rollScenarios() {

@@ -264,17 +264,19 @@ public final class OpenRocketEngine {
 
         rocket.enableEvents();
         settleAutoRadii(rocket);
-        // Must follow enableEvents: only then do middle/bottom fin sets sit at their true station.
+        // Must follow enableEvents: only then do middle/bottom parts sit at their true station.
         if (staged) {
-            for (Object o : topLevel) {
+            for (int i = 0; i < topLevel.size(); i++) {
                 @SuppressWarnings("unchecked")
-                Map<String, Object> stageNode = (Map<String, Object>) o;
+                Map<String, Object> stageNode = (Map<String, Object>) topLevel.get(i);
+                ComponentFactory.settleRingWalls(rocket.getChild(i), stageNode);
                 ComponentFactory.settleFlippedShoulders(stageNode, ctx.ids);
                 ComponentFactory.settleFinTabs(stageNode, ctx.ids);
             }
         } else {
             Map<String, Object> rootNode = new java.util.LinkedHashMap<>();
             rootNode.put("children", tree.get("components"));
+            ComponentFactory.settleRingWalls(firstStage, rootNode);
             ComponentFactory.settleFlippedShoulders(rootNode, ctx.ids);
             ComponentFactory.settleFinTabs(rootNode, ctx.ids);
         }

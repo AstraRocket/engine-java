@@ -961,7 +961,47 @@
 # NOT APPLICABLE: the Yaw rate chart, their saved flights' Changed mark
 # (revisionTumble.ts), the motor data refresh, notes and the user guide,
 # all their own features.
+#
+# 2027-01-01: reviewed d39de4e9 through 56a29649 (v0.286 to v0.298,
+# 2026-12-29 to 2026-12-31), 89 commits, 439 files, by git diff. One kernel
+# patch and the bridge changed under engine-java; no drag, lift or stability
+# term did.
+#
+# TAKEN, EVERY MODEL: v0.291's canted fin root (S4b-b1). A long canted root
+# whose front reaches past the body no longer leaves the mass NaN. Classic
+# too, by the user's decision: OpenRocket has the fault and gives no answer
+# to match. LEDGER 2027-01-01, "A long canted fin root keeps a mass"; OR-28 in
+# docs/OPENROCKET-ISSUES.md, beside engine-java.
+#
+# TAKEN, THE RING PART: v0.297's SETTLE-1. A coupler or engine block with no
+# outer radius gets its wall once it has its station, and a bare centering
+# ring stays automatic. LEDGER 2027-01-01, "Ring walls are set once every part
+# has its place". Transition shoulders with an automatic end and fin tabs on a
+# transition already matched their figures here.
+#
+# NOT TAKEN: two automatic transition ends that face each other flown at
+# 25 mm. Ours weigh many kilograms, by OpenRocket's own rule, as theirs says
+# 24.12 does. Nor the body wall of a transition with automatic ends, cut to
+# 25 mm here.
+#
+# NOZZLES: 15 exits with their throats added, from Tripoli Motor Testing's
+# sheets of 1999 and 2000: nine AeroTech, three Cesaroni, three RATT. No exit
+# moved. The simulator's sync reads Cesaroni and RATT rows now, and its note
+# names Tripoli's sheet as the source of these.
+#
+# NOT TAKEN: v0.287's 267 thrust curves scaled to the listed total impulse,
+# and their own corrections to ThrustCurve's data. We fly it as published.
+#
+# ALREADY OURS: v0.298's OpenRocket 22.02 packed lengths (autoRadius.ts
+# packedAtRadius).
+#
+# OPEN, IN THE SIMULATOR: Save .CDX1 writes the first launch lug of a tube and
+# does not say that RASAero counts lugs as a pair (their v0.298 note).
+#
+# NOT APPLICABLE: real flights beside a simulation, the flight-data bundle's
+# latitude, unfinished forms kept across tabs, offline updates, notes and the
+# user guide, all their own features.
 repo    = https://github.com/mtnmanak/mmrocket-sim.git
-ref     = d39de4e9a80dd57695f5f47abcb8ca95502fcd15
-version = 0.286
-dated   = 2026-12-29
+ref     = 56a29649dfe883f38d901009a0486aa82c034e4c
+version = 0.298
+dated   = 2026-12-31
